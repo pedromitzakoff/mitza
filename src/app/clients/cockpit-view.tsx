@@ -13,7 +13,6 @@ import { CockpitAdMetricCards } from "./cockpit-ad-metric-cards";
 import { CockpitAdExplorationSection } from "./cockpit-ad-exploration-section";
 import { CockpitChannelBreakdown } from "./cockpit-channel-breakdown";
 import { CockpitLinkCtrCard } from "./cockpit-link-ctr-card";
-import { CockpitRecentCommentsCard } from "./cockpit-recent-comments-card";
 import { DashboardMetricsCards } from "./dashboard-metrics-cards";
 import { DataFreshnessTimer } from "./data-freshness-timer";
 import { ClientAvatar } from "@/components/workspace/client-avatar";
@@ -171,8 +170,7 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
       </div>
 
       {/* Layout do protótipo KOFF (pedido do usuário, 08/12/2026: "as 4
-          metricas em cima / 1 grande grafico só mais completo / Ultimos
-          comentarios"). Topo: Investido, Resultado, Custo por resultado e um
+          metricas em cima / 1 grande grafico só mais completo"). Topo: Investido, Resultado, Custo por resultado e um
           4º cartão — ROAS pra cliente de vendas, CTR do link pros demais.
           Celular: 2×2. Desktop: 4 lado a lado. */}
       <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
@@ -215,14 +213,6 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
           emptyMessage={model.evolution.emptyMessage}
         />
       </div>
-
-      {/* Histórico de decisões vindo do ClickUp — só agência (`null` no
-          link compartilhado, decidido em `buildCockpitViewModel`). */}
-      {model.recentComments && (
-        <div className="mt-4">
-          <CockpitRecentCommentsCard result={model.recentComments} />
-        </div>
-      )}
 
       {/* Indicadores secundários, abaixo do bloco principal: faturamento
           (vendas), objetivos extras quando o cliente tem mais de um. */}

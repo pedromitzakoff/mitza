@@ -214,6 +214,7 @@ function CombinedEvolutionChart({ line, bar, rows }: { line: EvolutionSeriesOpti
           />
           <YAxis
             yAxisId="line"
+            allowDecimals={line.unit !== "count"}
             tickFormatter={(value: number) => formatMetricValue(line.unit, value)}
             tick={{ fontSize: 11, fill: "var(--overview-text-muted)" }}
             axisLine={false}
@@ -224,6 +225,7 @@ function CombinedEvolutionChart({ line, bar, rows }: { line: EvolutionSeriesOpti
             <YAxis
               yAxisId="bar"
               orientation="right"
+              allowDecimals={bar.unit !== "count"}
               tickFormatter={(value: number) => formatMetricValue(bar.unit, value)}
               tick={{ fontSize: 11, fill: "var(--overview-text-muted)" }}
               axisLine={false}
