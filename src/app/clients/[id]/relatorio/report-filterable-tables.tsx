@@ -69,11 +69,11 @@ function PeriodReading({ document }: { document: PerformanceReportDocument }) {
 
   return (
     <>
-      <div className="hidden sm:mt-4 sm:block sm:border-l-[3px] sm:border-[#D8F238] sm:bg-white/55 sm:px-4 sm:py-3.5">
-        <div className="mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#6F6B65]">Leitura do período</div>
+      <div className="hidden sm:mt-4 sm:block sm:border-l-[3px] sm:border-[#1E5EFF] sm:bg-white/55 sm:px-4 sm:py-3.5">
+        <div className="mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#5F5E5D]">Leitura do período</div>
         <div className="flex flex-col gap-1">
           {desktopLines.map((sentence, index) => (
-            <p key={index} className="max-w-xl text-sm leading-snug text-[#1E1E20]">
+            <p key={index} className="max-w-xl text-sm leading-snug text-[#111214]">
               {sentence}
             </p>
           ))}
@@ -81,22 +81,22 @@ function PeriodReading({ document }: { document: PerformanceReportDocument }) {
       </div>
 
       <div className="mt-6 sm:hidden">
-        <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#6F6B65]">Leitura do período</div>
+        <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#5F5E5D]">Leitura do período</div>
         {reading.kind === "neutral" ? (
-          <p className="mt-1.5 text-[15px] text-[#1E1E20]">{reading.message}</p>
+          <p className="mt-1.5 text-[15px] text-[#111214]">{reading.message}</p>
         ) : (
           <div className="mt-1.5 flex flex-col gap-2">
-            <p className="text-[15px] font-semibold leading-snug text-[#17171A]">{reading.summaryLine}</p>
+            <p className="text-[15px] font-semibold leading-snug text-[#111214]">{reading.summaryLine}</p>
             {reading.targetLine &&
               (reading.targetStatus === "better" ? (
-                <span className="inline-block w-fit rounded-full bg-[#D8F238] px-2.5 py-1 text-[13px] font-bold text-[#17171A]">
+                <span className="inline-block w-fit rounded-full bg-[#1E5EFF] px-2.5 py-1 text-[13px] font-bold text-[#F6F3EC]">
                   {reading.targetLine}
                 </span>
               ) : (
-                <p className="text-[13px] font-semibold text-[#17171A]">{reading.targetLine}</p>
+                <p className="text-[13px] font-semibold text-[#111214]">{reading.targetLine}</p>
               ))}
             {reading.bestCampaignLine && (
-              <p className="border-t border-[#D9D3C9] pt-2 text-[13px] text-[#6F6B65]">{reading.bestCampaignLine}</p>
+              <p className="border-t border-[#DBD8D2] pt-2 text-[13px] text-[#5F5E5D]">{reading.bestCampaignLine}</p>
             )}
           </div>
         )}
@@ -119,8 +119,8 @@ function PeriodReading({ document }: { document: PerformanceReportDocument }) {
 function ConversionRateNote({ conversionRate }: { conversionRate: number | null }) {
   if (conversionRate === null) return null;
   return (
-    <div className="mt-3 inline-flex w-fit items-center gap-2 rounded-full border border-[#D9D3C9] bg-white/70 px-3 py-1.5 text-xs font-semibold text-[#17171A]">
-      <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#6F6B65]">Taxa de conversão</span>
+    <div className="mt-3 inline-flex w-fit items-center gap-2 rounded-full border border-[#DBD8D2] bg-white/70 px-3 py-1.5 text-xs font-semibold text-[#111214]">
+      <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5F5E5D]">Taxa de conversão</span>
       <span>{formatPercent(conversionRate * 100)}</span>
     </div>
   );
@@ -285,13 +285,13 @@ export function ReportFilterableTables({
   return (
     <>
       {sectioned && (
-        <div className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full border border-[#D9D3C9] bg-white p-1 text-xs font-semibold">
+        <div className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full border border-[#DBD8D2] bg-white p-1 text-xs font-semibold">
           {SECTION_TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => handleSectionTabClick(tab.id)}
-              className={`rounded-full px-3 py-1.5 ${activeSection === tab.id ? "bg-[#17171A] text-white" : "text-[#6F6B65] hover:text-[#17171A]"}`}
+              className={`rounded-full px-3 py-1.5 ${activeSection === tab.id ? "bg-[#111214] text-white" : "text-[#5F5E5D] hover:text-[#111214]"}`}
             >
               {tab.label}
             </button>
@@ -305,7 +305,7 @@ export function ReportFilterableTables({
             aria-label="Modo do filtro"
             value={mode}
             onChange={(event) => setMode(event.target.value as NameFilterMode)}
-            className="min-h-9 rounded-lg border border-[#D9D3C9] bg-white px-2 text-xs text-[#17171A]"
+            className="min-h-9 rounded-lg border border-[#DBD8D2] bg-white px-2 text-xs text-[#111214]"
           >
             <option value="contains">contém</option>
             <option value="not_contains">não contém</option>
@@ -317,7 +317,7 @@ export function ReportFilterableTables({
               aria-label="Dimensão do filtro"
               value={dimensionId}
               onChange={(event) => setDimensionId(event.target.value)}
-              className="min-h-9 rounded-lg border border-[#D9D3C9] bg-white px-2 text-xs text-[#17171A]"
+              className="min-h-9 rounded-lg border border-[#DBD8D2] bg-white px-2 text-xs text-[#111214]"
             >
               {filterableTables.map((table) => (
                 <option key={table.id} value={table.id}>
@@ -333,13 +333,13 @@ export function ReportFilterableTables({
             onChange={(event) => setText(event.target.value)}
             placeholder="Digite o que procura"
             aria-label="Texto do filtro"
-            className="min-h-9 min-w-0 flex-1 rounded-lg border border-[#D9D3C9] bg-white px-2.5 text-xs text-[#17171A] placeholder:text-[#9C978D] sm:w-56 sm:flex-none"
+            className="min-h-9 min-w-0 flex-1 rounded-lg border border-[#DBD8D2] bg-white px-2.5 text-xs text-[#111214] placeholder:text-[#787775] sm:w-56 sm:flex-none"
           />
           {text !== "" && (
             <button
               type="button"
               onClick={() => setText("")}
-              className="text-xs font-semibold text-[#6F6B65] underline underline-offset-2 hover:text-[#17171A]"
+              className="text-xs font-semibold text-[#5F5E5D] underline underline-offset-2 hover:text-[#111214]"
             >
               Limpar
             </button>
@@ -348,21 +348,21 @@ export function ReportFilterableTables({
       )}
 
       {isFiltering && dimensionTable && (
-        <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-[#17171A] bg-[#17171A] px-3 py-1.5 text-xs font-semibold text-white">
+        <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-[#111214] bg-[#111214] px-3 py-1.5 text-xs font-semibold text-white">
           Mostrando só: {dimensionTable.nameColumnHeader} {mode === "contains" ? "contém" : "não contém"} &ldquo;{text.trim()}&rdquo;
         </p>
       )}
 
       {(!sectioned || activeSection === "resumo") && (
-        <section id="resumo" className={`pb-6 sm:pb-9 ${filterableTables.length > 0 || sectioned ? "mt-6 border-t border-[#D9D3C9] pt-6" : ""}`}>
-          <h2 className="hidden text-2xl font-bold tracking-tight text-[#17171A] sm:block">
+        <section id="resumo" className={`pb-6 sm:pb-9 ${filterableTables.length > 0 || sectioned ? "mt-6 border-t border-[#DBD8D2] pt-6" : ""}`}>
+          <h2 className="hidden text-2xl font-bold tracking-tight text-[#111214] sm:block">
             {isSummaryFiltered ? "Resumo filtrado" : "Resumo do período"}
           </h2>
-          <div className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#6F6B65] sm:hidden">
+          <div className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#5F5E5D] sm:hidden">
             {isSummaryFiltered ? "Resumo filtrado" : "Resumo do período"}
           </div>
           {sectioned && (
-            <p className="mt-1.5 text-xs text-[#6F6B65]">Como o resultado foi produzido no período — origem e eficiência, não ritmo (isso é Metas).</p>
+            <p className="mt-1.5 text-xs text-[#5F5E5D]">Como o resultado foi produzido no período — origem e eficiência, não ritmo (isso é Metas).</p>
           )}
           <div className="mt-2 sm:mt-5">
             <ReportKpiGrid summary={summaryBlock} hero={hero} />
@@ -379,9 +379,9 @@ export function ReportFilterableTables({
       {!sectioned && effectiveTables.map((table) => <ReportTableSection key={table.id} table={table} />)}
 
       {sectioned && activeTable && (
-        <div className="mt-6 border-t border-[#D9D3C9] pt-6">
+        <div className="mt-6 border-t border-[#DBD8D2] pt-6">
           {activeSection === "posicionamentos" && (
-            <p className="mb-3 text-xs text-[#6F6B65]">
+            <p className="mb-3 text-xs text-[#5F5E5D]">
               Visão agregada da conta no período inteiro — ainda sem quebra por campanha (limitação conhecida, documentada).
             </p>
           )}

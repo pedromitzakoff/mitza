@@ -1,171 +1,93 @@
 @import "tailwindcss";
 
+/* Modo escuro desligado: a paleta v1.2 é Claro predominante, e Azul Vivo
+   sobre Preto não tem contraste pra texto pequeno. As classes `dark:`
+   só valem dentro de `.dark`, que a app nunca aplica. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
- * Tokens de marca (Etapa "Identidade Visual KOFF Oficial" — substitui o
- * grafite/quase-preto provisório da etapa anterior pela paleta real do
- * Brand Book: Azul Marinho #172B43, Areia #F1E8D8, Azul Aço #6C9DBB,
- * tipografia Manrope). Componentes novos (header/métricas/painel de
- * atenção/gráfico/sprint) usam essas classes (bg-card, text-muted-foreground,
- * border-border, bg-brand...) em vez de zinc-* hardcoded. Componentes mais
- * antigos continuam em zinc-* — as duas paletas são próximas o bastante (não
- * há choque visual) e não valia o risco de retocar tudo que já funciona.
+ * Brand Book KOFF v1.2 (pedido explícito do usuário, protótipo aprovado em
+ * 08/12/2026): SOMENTE 3 cores — Claro #F6F3EC (fundo e cartões, nunca
+ * branco puro), Azul Vivo #1E5EFF (marca: item ativo, botões, destaque,
+ * linha principal de gráfico) e Preto #111214 (texto e estrutura, menu
+ * lateral). Toda variação é a MESMA cor com opacidade, já composta sobre o
+ * fundo (hex sólido pra funcionar em qualquer lugar que consome o token):
+ * Preto a 4% sobre Claro = fundo da área autenticada, Preto a 8% = borda,
+ * Azul a 10% = fundo de seleção. Nenhum outro azul, roxo ou cinza frio.
+ * Verde/laranja/vermelho (`--overview-success/warning/danger`) continuam
+ * só como significado operacional, sempre junto de ícone/texto.
  *
- * Marinho assume o papel estrutural que pertencia ao grafite
- * (`--brand`/`--brand-hover`/`--navy`) em toda a plataforma — item ativo,
- * tab ativa, texto/título, foco, links — SEM tocar em nenhum componente
- * individual: os lugares que já usavam `bg-brand`/`text-brand`/
- * `border-brand`/`outline-brand` (e `bg-navy`/`text-navy`) herdam a nova cor
- * automaticamente, porque sempre consumiram o TOKEN, nunca um hex solto.
- * Areia (`--sand`/`--sand-subtle`) continua a assinatura — fundo claro de
- * respiro, nunca a cor estrutural. Azul Aço (`--steel`/`--steel-subtle`,
- * novo) assume o papel que a seção "Paleta" do Brand Book reserva pra ele:
- * acentos, destaques e estados SELECIONADOS — usado no item ativo da
- * Sidebar e em `--overview-brand-subtle`/`--overview-surface-selected`
- * (que antes usavam areia pra esse papel). Verde/laranja/vermelho
- * (`--overview-success/warning/danger`) são significado operacional, não
- * identidade — propositalmente INTOCADOS.
+ * Os nomes antigos (`--navy`, `--sand`, `--steel`, `--cream`, `--lime`)
+ * continuam existindo porque centenas de componentes os consomem — só
+ * passam a apontar pras 3 cores da marca.
  */
 :root {
-  --background: #faf7f1;
-  --foreground: #172b43;
-  --card: #ffffff;
-  /* Mantido alinhado a `--overview-text-secondary`/`--overview-border`
-     (ver histórico abaixo) — qualquer componente que só consome os tokens
-     base (Configurações, Equipe, Relatórios, listagem de Clientes,
-     drawers, toasts) continua visualmente alinhado à área do cliente. */
-  --muted-foreground: #5d6e82;
-  --border-default: #e5e1d9;
-  /* Azul Marinho oficial KOFF — era grafite (#1c1c1c) na etapa anterior. */
-  --brand: #172b43;
-  --brand-hover: #28405f;
+  --koff-claro: #f6f3ec;
+  --koff-azul: #1e5eff;
+  --koff-preto: #111214;
 
-  /* --authenticated-bg (Etapa "Fundo branco autenticado"): fundo estrutural
-     de toda a aplicação autenticada (aplicado em `<main>`, AppShell) — nunca
-     em --background/body, que continua regendo login/páginas públicas/erro
-     fora do shell autenticado. Hierarquia visual continua vindo de
-     borda/espaçamento/divisória (--card/--border-default, inalterados),
-     nunca de contraste de fundo. Promovido a partir de dois tokens
-     page-scoped que testaram essa mesma cor antes de virar padrão da
-     plataforma — --overview-bg (Visão Geral) e --client-page-bg (página do
-     cliente) — ambos retirados; as páginas voltam a consumir só este token
-     compartilhado, sem override próprio. */
-  --authenticated-bg: #ffffff;
-  /* `--navy` é alias do Marinho — mesmo papel de sempre (ênfase neutra
-     escura em títulos/valores), cor oficial do Brand Book. */
-  --navy: #172b43;
-  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
-  --shadow-float: 0 4px 12px rgba(16, 24, 40, 0.10), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --background: #f6f3ec;
+  --foreground: #111214;
+  --card: #f6f3ec;
+  --muted-foreground: #5f5e5d;
+  --border-default: #e4e1db;
+  --brand: #1e5eff;
+  --brand-hover: #111214;
 
-  /* Areia oficial KOFF (Brand Book) — assinatura visual/fundo de respiro,
-     nunca a cor estrutural (ver comentário acima). `--sand-subtle` é a
-     derivação clara pra superfícies secundárias institucionais. */
-  --sand: #f1e8d8;
-  --sand-subtle: #f8f3ea;
+  /* Fundo da área autenticada: Claro com Preto a 4% por cima — os cartões
+     (Claro puro) se destacam sem sombra, como no protótipo aprovado. */
+  --authenticated-bg: #edeae3;
+  --navy: #111214;
+  --shadow-card: none;
+  --shadow-float: 0 4px 16px rgba(17, 18, 20, 0.08);
 
-  /* Azul Aço oficial KOFF (Brand Book) — acentos/destaques/seleção, nunca
-     fundo estrutural nem superfície grande. `--steel-subtle` é a derivação
-     clara usada em fundos "selecionado" (`--overview-brand-subtle`/
-     `--overview-surface-selected`, abaixo). */
-  --steel: #6c9dbb;
-  --steel-subtle: #e7eff4;
+  --sand: #e8e6df;
+  --sand-subtle: #efece6;
 
-  /* Creme/Verde-limão KOFF (Etapa "Evolução Visual Incremental — Área do
-     Cliente"): os dois tons que faltavam pra área do cliente falar a mesma
-     língua do Relatório de Performance, que já os usa (hoje só como hex
-     solto dentro dos arquivos `report-*`, nunca tokenizado — igual `--sand`,
-     `--cream` vira o token compartilhado pra qualquer superfície nova que
-     precisar dele, sem repetir o valor). `--cream` é a grande superfície
-     (nunca --authenticated-bg/o fundo da página inteira — só o "cartão" de
-     um bloco específico, mesmo papel que já cumpre no Relatório); `--lime`
-     é acento funcional/semântico (reaproveita sempre o `PerformanceStatus`/
-     `comparison.tone` já calculado — nunca uma régua de cor nova, mesma
-     regra do Relatório). `--lime` não muda no escuro — mesmo critério de
-     `--sand`, que também permanece idêntico nos dois modos (funciona como
-     acento com texto grafite por cima, não como superfície grande que
-     precisaria inverter contraste). `--cream` no escuro reaproveita o MESMO
-     valor que `--overview-surface-subtle` já usa lá (`#201e1a`) — o papel
-     de "grande superfície secundária quente" já existia, só não tinha esse
-     nome. */
-  --cream: #efe9e0;
-  --lime: #d8f238;
+  /* Antigo Azul Aço: vira Azul Vivo (acento) e Azul a 10% (seleção). */
+  --steel: #1e5eff;
+  --steel-subtle: #e0e4ee;
 
-  /* Sidebar KOFF — Etapa "Identidade Visual KOFF Oficial": a Sidebar é uma
-     superfície FIXA (não acompanha claro/escuro do resto da app — mesma
-     decisão de sempre, ver JSDoc de `Sidebar` em app/sidebar.tsx), então
-     estes tokens vivem só aqui em `:root` e NUNCA são redefinidos no bloco
-     `prefers-color-scheme: dark` abaixo.
+  --cream: #f6f3ec;
+  /* Antigo verde-limão: fora da paleta v1.2 — vira Azul Vivo. */
+  --lime: #1e5eff;
 
-     As 4 tentativas anteriores (areia inteira, grafite quente, taupe
-     médio, off-white) buscavam equilíbrio dentro de uma paleta
-     essencialmente monocromática (grafite + um único acento). Com a
-     paleta oficial de 3 cores do Brand Book, a Sidebar passa a USAR Azul
-     Marinho como painel estrutural (literalmente "estrutura", o papel que
-     o Brand Book descreve pra ele) — não é uma 5ª tentativa de equilíbrio
-     monocromático, é uma base diferente: painel Marinho sólido, texto/
-     ícone em Areia (contraste alto, ~12:1), item ativo em Aço (o acento
-     de seleção da marca) com rail Marinho por cima (lê como um recorte no
-     bloco Aço, não uma segunda assinatura concorrendo).
-
-     RGBs dedicados (não `--brand`/`--foreground`/`--sand`) porque esses
-     mudam no dark mode e a Sidebar precisa de bases fixas pra compor
-     opacidades sem herdar troca. */
-  --sidebar-marinho-rgb: 23, 43, 67;
-  --sidebar-areia-rgb: 241, 232, 216;
-  --sidebar-aco-rgb: 108, 157, 187;
+  /* Sidebar: bloco Preto, texto Claro, item ativo em bloco Azul Vivo com
+     texto Claro. Fixa, igual nos dois modos. */
+  --sidebar-marinho-rgb: 17, 18, 20;
+  --sidebar-areia-rgb: 246, 243, 236;
+  --sidebar-aco-rgb: 30, 94, 255;
   --sidebar-surface: rgb(var(--sidebar-marinho-rgb));
   --sidebar-foreground: rgb(var(--sidebar-areia-rgb));
-  --sidebar-foreground-secondary: rgba(var(--sidebar-areia-rgb), 0.78);
-  --sidebar-foreground-muted: rgba(var(--sidebar-areia-rgb), 0.58);
-  --sidebar-foreground-subtle: rgba(var(--sidebar-areia-rgb), 0.42);
-  --sidebar-border: rgba(var(--sidebar-areia-rgb), 0.14);
+  --sidebar-foreground-secondary: rgba(var(--sidebar-areia-rgb), 0.8);
+  --sidebar-foreground-muted: rgba(var(--sidebar-areia-rgb), 0.62);
+  --sidebar-foreground-subtle: rgba(var(--sidebar-areia-rgb), 0.45);
+  --sidebar-border: rgba(var(--sidebar-areia-rgb), 0.12);
   --sidebar-hover: rgba(var(--sidebar-areia-rgb), 0.08);
   --sidebar-active-surface: rgb(var(--sidebar-aco-rgb));
   --sidebar-active-surface-secondary: rgba(var(--sidebar-aco-rgb), 0.55);
-  --sidebar-active-foreground: rgb(var(--sidebar-marinho-rgb));
-  --sidebar-active-rail: rgb(var(--sidebar-marinho-rgb));
+  --sidebar-active-foreground: rgb(var(--sidebar-areia-rgb));
+  --sidebar-active-rail: rgb(var(--sidebar-aco-rgb));
   --sidebar-search-surface: rgba(var(--sidebar-areia-rgb), 0.08);
-  --sidebar-match-surface: rgba(var(--sidebar-aco-rgb), 0.2);
-  --sidebar-match-ring: rgba(var(--sidebar-aco-rgb), 0.45);
+  --sidebar-match-surface: rgba(var(--sidebar-aco-rgb), 0.3);
+  --sidebar-match-ring: rgba(var(--sidebar-aco-rgb), 0.6);
 
-  /* ---------------------------------------------------------------------
-   * Fundação do novo Design System (Etapa 47) — inspirado em densidade de
-   * workspace operacional (ClickUp de interação, Meta Ads Manager de
-   * linguagem visual), aplicado SÓ na Visão Geral nesta rodada. Prefixo
-   * "overview-" continua o precedente já aberto na Etapa 41: quando este
-   * sistema for promovido pras demais telas, os tokens abaixo é que vão
-   * virar os globais (--surface, --border etc.), sem prefixo — não o
-   * contrário. Cores semânticas (success/warning/danger) tokenizam o
-   * mesmo verde/laranja/vermelho já usado à mão (bg-green-100 etc.) em
-   * badges hoje — não é uma paleta nova, só um nome pra parar de repetir
-   * o valor solto em cada componente.
-   *
-   * Etapa "Identidade Visual KOFF": os neutros abaixo (surface/border/text)
-   * tinham uma leve subtonalidade FRIA (azulada) — removida na migração pro
-   * grafite. Etapa "Identidade Visual KOFF Oficial": texto primário/
-   * secundário/muted voltam a ter subtonalidade azulada — de propósito,
-   * agora é a do Marinho oficial, não mais um azul genérico. Contraste e
-   * hierarquia preservados, luminosidade praticamente idêntica à versão
-   * anterior. `--overview-brand-subtle`/`--overview-surface-selected`
-   * (fundo "selecionado" sutil) usam `--steel-subtle` — o papel que o
-   * Brand Book reserva pro Aço (seleção/destaque), nunca a seleção SÓLIDA
-   * (essa é `bg-brand`, Marinho).
-   * --------------------------------------------------------------------- */
-  --overview-surface: #ffffff;
-  --overview-surface-subtle: #f7f5f1;
-  --overview-surface-hover: #efece5;
-  --overview-surface-selected: var(--steel-subtle);
-  --overview-border: #e5e1d9;
-  --overview-border-strong: #c9c3b6;
-  --overview-text-primary: #172b43;
-  --overview-text-secondary: #51627a;
-  --overview-text-muted: #7c8ca0;
-  --overview-brand-subtle: var(--steel-subtle);
+  --overview-surface: #f6f3ec;
+  --overview-surface-subtle: #efece6;
+  --overview-surface-hover: #e8e6df;
+  --overview-surface-selected: #e0e4ee;
+  --overview-border: #e4e1db;
+  --overview-border-strong: #d1cfc9;
+  --overview-text-primary: #111214;
+  --overview-text-secondary: #515150;
+  --overview-text-muted: #5f5e5d;
+  --overview-brand-subtle: #e0e4ee;
   --overview-success: #1a7f4e;
-  --overview-success-subtle: #e6f5ec;
+  --overview-success-subtle: #e6f2e9;
   --overview-warning: #a35a00;
-  --overview-warning-subtle: #fbf0de;
+  --overview-warning-subtle: #f6ead8;
   --overview-danger: #c0342b;
-  --overview-danger-subtle: #fbe9e7;
+  --overview-danger-subtle: #f6e3df;
 
   /* Motion tokens (Etapa Interaction Physics 1.0) — única fonte de duração/
      curva pra qualquer animação nova da plataforma. Nada de valor solto em
@@ -226,51 +148,22 @@
   --color-overview-danger-subtle: var(--overview-danger-subtle);
   --font-sans: var(--font-manrope);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b1622;
-    --foreground: #ede6d8;
-    --card: #122132;
-    /* Mesmo alinhamento do modo claro acima — reaproveita os valores
-       escuros já usados por `--overview-text-secondary`/`--overview-border`. */
-    --muted-foreground: #9fb0c0;
-    --border-default: #22344a;
-    /* Marinho sólido não funciona como identidade no modo escuro (precisa
-       ser CLARO pra ler contra o fundo escuro) — vira Aço, o acento de
-       destaque oficial da marca, mesmo papel que `--navy` cumpria aqui. */
-    --brand: #6c9dbb;
-    --brand-hover: #86b0c9;
-
-    --authenticated-bg: var(--background);
-    --navy: #6c9dbb;
-    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
-    --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.4);
-
-    /* --sand propositalmente igual ao modo claro (não muda no escuro, ver
-       comentário de `--cream`/`--lime` em :root). */
-    --sand-subtle: #1b2a3c;
-    --steel-subtle: rgba(108, 157, 187, 0.18);
-    --cream: #1a2735;
-
-    --overview-surface: #141f2c;
-    --overview-surface-subtle: #1a2735;
-    --overview-surface-hover: #223246;
-    --overview-surface-selected: var(--steel-subtle);
-    --overview-border: #24354a;
-    --overview-border-strong: #324a64;
-    --overview-text-primary: #ede7da;
-    --overview-text-secondary: #a9b7c6;
-    --overview-text-muted: #7e8ea0;
-    --overview-brand-subtle: var(--steel-subtle);
-    --overview-success: #4fbe86;
-    --overview-success-subtle: #163224;
-    --overview-warning: #dba24a;
-    --overview-warning-subtle: #3a2f16;
-    --overview-danger: #e5817a;
-    --overview-danger-subtle: #3a1e1e;
-  }
+  /* Sem branco puro e sem cinza frio (Brand Book v1.2): `white` vira Claro
+     e a escala `zinc` vira Preto em opacidades sobre Claro. */
+  --color-white: #f6f3ec;
+  --color-black: #111214;
+  --color-zinc-50: #efece6;
+  --color-zinc-100: #e8e6df;
+  --color-zinc-200: #dfddd6;
+  --color-zinc-300: #cdcbc5;
+  --color-zinc-400: #9f9e9a;
+  --color-zinc-500: #787775;
+  --color-zinc-600: #5f5e5d;
+  --color-zinc-700: #484848;
+  --color-zinc-800: #313232;
+  --color-zinc-900: #212223;
+  --color-zinc-950: #18191a;
+  --font-display: var(--font-archivo-black);
 }
 
 body {
@@ -576,7 +469,7 @@ details[open] > .mitza-accordion-rows {
   content: attr(data-placeholder);
   float: left;
   height: 0;
-  color: #a1a1aa;
+  color: #787775;
   pointer-events: none;
 }
 

@@ -78,7 +78,7 @@ function RowBadges({ row }: { row: PerformanceReportRow }) {
       {row.badges.map((badge) => (
         <span
           key={badge}
-          className="inline-block whitespace-nowrap rounded-full border border-[#D9D3C9] bg-[#EFE9E0] px-2 py-0.5 text-[10px] font-bold text-[#17171A]"
+          className="inline-block whitespace-nowrap rounded-full border border-[#DBD8D2] bg-[#EDEAE3] px-2 py-0.5 text-[10px] font-bold text-[#111214]"
         >
           {badge}
         </span>
@@ -130,20 +130,20 @@ function RowCard({
     <li
       className={
         isTotal
-          ? "rounded-xl border-2 border-[#17171A] bg-[#FAF8F4] p-3"
-          : "rounded-xl border border-[#D9D3C9] bg-white p-3"
+          ? "rounded-xl border-2 border-[#111214] bg-[#EFECE6] p-3"
+          : "rounded-xl border border-[#DBD8D2] bg-white p-3"
       }
     >
       <div className="flex items-start gap-2.5">
         {isSafeHttpUrl(row.thumbnailUrl) && (
           // eslint-disable-next-line @next/next/no-img-element -- imagem de origem externa (Stract), sem allowlist de domínio pro next/image
-          <img src={row.thumbnailUrl} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-md bg-[#C8BEAD] object-cover" />
+          <img src={row.thumbnailUrl} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-md bg-[#DBD8D2] object-cover" />
         )}
         <div className="min-w-0 flex-1">
           <button
             type="button"
             onClick={onToggleExpanded}
-            className={`text-left text-sm font-semibold text-[#17171A] ${expanded ? "" : "line-clamp-2"}`}
+            className={`text-left text-sm font-semibold text-[#111214] ${expanded ? "" : "line-clamp-2"}`}
           >
             {row.name}
           </button>
@@ -156,19 +156,19 @@ function RowCard({
       </div>
 
       {row.rowNote ? (
-        <p className="mt-2 text-sm text-[#6F6B65]">{row.rowNote}</p>
+        <p className="mt-2 text-sm text-[#5F5E5D]">{row.rowNote}</p>
       ) : (
         <dl className={`mt-2 grid gap-x-2.5 gap-y-1.5 ${metricGridColumnsClass}`}>
           {row.metrics.map((cell, index) => (
             <div key={index} className="min-w-0">
-              <dt className="truncate text-[10px] font-semibold uppercase tracking-wide text-[#6F6B65]">{table.metricColumns[index]?.header}</dt>
+              <dt className="truncate text-[10px] font-semibold uppercase tracking-wide text-[#5F5E5D]">{table.metricColumns[index]?.header}</dt>
               {/* Etapa "Otimização Mobile" (ajuste pós-produção): nunca
                   `truncate` aqui — um valor precisa poder quebrar linha
                   (raro, só em números muito grandes numa coluna estreita de
                   3) em vez de sumir cortado; o rótulo (`dt`, acima) pode
                   truncar porque o cabeçalho da coluna já existe por
                   extenso na tabela desktop, nunca a única fonte do dado. */}
-              <dd className="mt-0.5 break-words text-sm font-bold tabular-nums text-[#17171A]">{cell.display}</dd>
+              <dd className="mt-0.5 break-words text-sm font-bold tabular-nums text-[#111214]">{cell.display}</dd>
             </div>
           ))}
         </dl>
@@ -180,9 +180,9 @@ function RowCard({
             href={row.previewUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="-mb-2 -ml-1 mt-1 inline-flex min-h-11 items-center px-1 text-sm font-bold text-[#17171A]"
+            className="-mb-2 -ml-1 mt-1 inline-flex min-h-11 items-center px-1 text-sm font-bold text-[#111214]"
           >
-            <span className="border-b-2 border-[#D8F238] pb-px">Ver criativo ↗</span>
+            <span className="border-b-2 border-[#1E5EFF] pb-px">Ver criativo ↗</span>
           </a>
         ) : null)}
     </li>
@@ -191,24 +191,24 @@ function RowCard({
 
 function renderRowCells(row: PerformanceReportRow, hasPreviewColumn: boolean, metricColumnCount: number) {
   if (row.rowNote) {
-    return <td colSpan={metricColumnCount + (hasPreviewColumn ? 1 : 0)} className="px-3 py-2.5 text-left text-[#6F6B65]">{row.rowNote}</td>;
+    return <td colSpan={metricColumnCount + (hasPreviewColumn ? 1 : 0)} className="px-3 py-2.5 text-left text-[#5F5E5D]">{row.rowNote}</td>;
   }
   return (
     <>
       {row.metrics.map((cell, index) => (
-        <td key={index} className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-[#1E1E20]">
+        <td key={index} className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-[#111214]">
           {cell.display}
         </td>
       ))}
       {hasPreviewColumn &&
         (isSafeHttpUrl(row.previewUrl) ? (
           <td className="whitespace-nowrap px-3 py-2.5 text-left">
-            <a href={row.previewUrl} target="_blank" rel="noopener noreferrer" className="border-b-2 border-[#D8F238] pb-px font-bold text-[#17171A]">
+            <a href={row.previewUrl} target="_blank" rel="noopener noreferrer" className="border-b-2 border-[#1E5EFF] pb-px font-bold text-[#111214]">
               Ver criativo ↗
             </a>
           </td>
         ) : (
-          <td className="whitespace-nowrap px-3 py-2.5 text-left text-[#6F6B65]">—</td>
+          <td className="whitespace-nowrap px-3 py-2.5 text-left text-[#5F5E5D]">—</td>
         ))}
     </>
   );
@@ -250,17 +250,17 @@ export function ReportTableSection({ table }: { table: PerformanceReportTable })
   // ou "por causa do filtro".
   if (count === 0) {
     return (
-      <section id={table.id} className="border-t border-[#D9D3C9] py-6">
+      <section id={table.id} className="border-t border-[#DBD8D2] py-6">
         <div className="flex flex-wrap items-baseline gap-2.5">
-          <strong className="text-[15px] font-bold text-[#17171A]">{table.title}</strong>
-          <span className="text-sm text-[#6F6B65]">{table.emptyMessage}</span>
+          <strong className="text-[15px] font-bold text-[#111214]">{table.title}</strong>
+          <span className="text-sm text-[#5F5E5D]">{table.emptyMessage}</span>
         </div>
       </section>
     );
   }
 
   return (
-    <section id={table.id} className="border-t border-[#D9D3C9] py-6 sm:py-9">
+    <section id={table.id} className="border-t border-[#DBD8D2] py-6 sm:py-9">
       {/* Etapa "Remoção de redundâncias": eyebrow (repetia `table.title` em
           caixa alta) e descrição (só reformulava o próprio título — ex.:
           "Campanhas" + "Desempenho das campanhas no período.") removidos
@@ -268,9 +268,9 @@ export function ReportTableSection({ table }: { table: PerformanceReportTable })
           — só pararam de ser renderizados nesta página; o HTML/PDF
           (`html-renderer.ts`) continua os usando exatamente como antes. */}
       <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-        <h2 className="text-xl font-bold tracking-tight text-[#17171A] sm:text-2xl">{table.title}</h2>
+        <h2 className="text-xl font-bold tracking-tight text-[#111214] sm:text-2xl">{table.title}</h2>
         {table.showItemCount && (
-          <span className="shrink-0 rounded-full border border-[#D9D3C9] px-2.5 py-1.5 text-xs text-[#6F6B65]">
+          <span className="shrink-0 rounded-full border border-[#DBD8D2] px-2.5 py-1.5 text-xs text-[#5F5E5D]">
             {count} {count === 1 ? "item" : "itens"}
           </span>
         )}
@@ -303,13 +303,13 @@ export function ReportTableSection({ table }: { table: PerformanceReportTable })
         )}
       </ul>
 
-      <div className="mt-5 hidden max-h-[620px] overflow-auto rounded-2xl border border-[#D9D3C9] bg-white sm:block">
+      <div className="mt-5 hidden max-h-[620px] overflow-auto rounded-2xl border border-[#DBD8D2] bg-white sm:block">
         <table className="w-full border-collapse text-xs">
           <thead>
             <tr>
               <th
                 onClick={() => toggleSort(0)}
-                className="sticky top-0 z-10 min-w-[220px] cursor-pointer whitespace-nowrap bg-[#17171A] px-3 py-3 text-left font-semibold text-white"
+                className="sticky top-0 z-10 min-w-[220px] cursor-pointer whitespace-nowrap bg-[#111214] px-3 py-3 text-left font-semibold text-white"
               >
                 {table.nameColumnHeader}
               </th>
@@ -317,24 +317,24 @@ export function ReportTableSection({ table }: { table: PerformanceReportTable })
                 <th
                   key={column.key}
                   onClick={() => toggleSort(index + 1)}
-                  className="sticky top-0 z-10 cursor-pointer whitespace-nowrap bg-[#17171A] px-3 py-3 text-right font-semibold text-white"
+                  className="sticky top-0 z-10 cursor-pointer whitespace-nowrap bg-[#111214] px-3 py-3 text-right font-semibold text-white"
                 >
                   {column.header}
                 </th>
               ))}
               {table.hasPreviewColumn && (
-                <th className="sticky top-0 z-10 whitespace-nowrap bg-[#17171A] px-3 py-3 text-left font-semibold text-white">Prévia</th>
+                <th className="sticky top-0 z-10 whitespace-nowrap bg-[#111214] px-3 py-3 text-left font-semibold text-white">Prévia</th>
               )}
             </tr>
           </thead>
           <tbody>
             {visibleRows.map((row) => (
-              <tr key={row.id} className="border-b border-[#ECE8E1] last:border-0 hover:bg-[#FAF8F4]">
-                <td className="px-3 py-2.5 text-left font-semibold text-[#17171A]">
+              <tr key={row.id} className="border-b border-[#E4E1DB] last:border-0 hover:bg-[#EFECE6]">
+                <td className="px-3 py-2.5 text-left font-semibold text-[#111214]">
                   <div className="flex items-center gap-2">
                     {isSafeHttpUrl(row.thumbnailUrl) && (
                       // eslint-disable-next-line @next/next/no-img-element -- imagem de origem externa (Stract), sem allowlist de domínio pro next/image
-                      <img src={row.thumbnailUrl} alt="" loading="lazy" className="h-7 w-7 shrink-0 rounded-md bg-[#C8BEAD] object-cover" />
+                      <img src={row.thumbnailUrl} alt="" loading="lazy" className="h-7 w-7 shrink-0 rounded-md bg-[#DBD8D2] object-cover" />
                     )}
                     <span>{row.name}</span>
                     <RowBadges row={row} />
@@ -347,8 +347,8 @@ export function ReportTableSection({ table }: { table: PerformanceReportTable })
                 nunca ordenado/recolhido junto das linhas de dia (visual
                 distinto pra nunca ser confundido com um dia real). */}
             {table.totalRow && (
-              <tr className="border-t-2 border-[#17171A] bg-[#FAF8F4] font-bold">
-                <td className="px-3 py-2.5 text-left text-[#17171A]">{table.totalRow.name}</td>
+              <tr className="border-t-2 border-[#111214] bg-[#EFECE6] font-bold">
+                <td className="px-3 py-2.5 text-left text-[#111214]">{table.totalRow.name}</td>
                 {renderRowCells(table.totalRow, table.hasPreviewColumn, table.metricColumns.length)}
               </tr>
             )}
@@ -359,7 +359,7 @@ export function ReportTableSection({ table }: { table: PerformanceReportTable })
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
-          className="-mx-1 mt-1 flex min-h-11 items-center px-1 text-sm font-semibold text-[#17171A] underline underline-offset-4"
+          className="-mx-1 mt-1 flex min-h-11 items-center px-1 text-sm font-semibold text-[#111214] underline underline-offset-4"
         >
           {expanded ? "Recolher ↑" : `Ver todos os ${count} itens ↓`}
         </button>

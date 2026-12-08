@@ -121,7 +121,7 @@ function CalendarMonthGrid({
     [month.year, month.monthIndex],
   );
 
-  const navigationColors = inline ? "text-overview-text-primary hover:bg-overview-surface-hover" : "text-[#17171A] hover:bg-[#EFE9E0]";
+  const navigationColors = inline ? "text-overview-text-primary hover:bg-overview-surface-hover" : "text-[#111214] hover:bg-[#EDEAE3]";
 
   return (
     // Etapa "Otimização Mobile" (ajuste pós-produção): usuário notou que,
@@ -147,7 +147,7 @@ function CalendarMonthGrid({
         ) : (
           <span className="h-8 w-8" aria-hidden="true" />
         )}
-        <span className={`text-sm font-semibold capitalize ${inline ? "text-overview-text-primary" : "text-[#17171A]"}`}>{monthLabel}</span>
+        <span className={`text-sm font-semibold capitalize ${inline ? "text-overview-text-primary" : "text-[#111214]"}`}>{monthLabel}</span>
         {onNext ? (
           <button
             type="button"
@@ -170,7 +170,7 @@ function CalendarMonthGrid({
           nos dois lados de cada dia. */}
       <div className="grid grid-cols-7 gap-y-1 justify-items-center text-center">
         {WEEKDAY_SHORT_LABELS_PT_BR.map((label) => (
-          <span key={label} className={`text-[11px] font-medium uppercase ${inline ? "text-overview-text-muted" : "text-[#6F6B65]"}`}>
+          <span key={label} className={`text-[11px] font-medium uppercase ${inline ? "text-overview-text-muted" : "text-[#5F5E5D]"}`}>
             {label}
           </span>
         ))}
@@ -184,7 +184,7 @@ function CalendarMonthGrid({
           const isDisabled = (minDate !== undefined && cell.date < minDate) || (maxDate !== undefined && cell.date > maxDate);
 
           return (
-            <div key={cell.date} className={`relative ${inRange && !isBoundary ? (inline ? "bg-brand/10" : "bg-[#EFE9E0]") : ""}`}>
+            <div key={cell.date} className={`relative ${inRange && !isBoundary ? (inline ? "bg-brand/10" : "bg-[#EDEAE3]") : ""}`}>
               <button
                 type="button"
                 data-date={cell.date}
@@ -204,13 +204,13 @@ function CalendarMonthGrid({
                         : isBoundary ? "bg-brand font-semibold text-white"
                           : `${cell.inMonth ? "text-overview-text-primary" : "text-overview-text-muted"} hover:bg-overview-surface-hover`
                     } ${isToday && !isBoundary ? "ring-1 ring-inset ring-brand/40" : ""}`
-                  : `${DAY_BUTTON_BASE} ${!cell.inMonth ? "text-[#C8BEAD]" : "text-[#17171A]"} ${
+                  : `${DAY_BUTTON_BASE} ${!cell.inMonth ? "text-[#DBD8D2]" : "text-[#111214]"} ${
                   isBoundary
-                    ? "bg-[#D8F238] font-semibold text-[#17171A]"
+                    ? "bg-[#1E5EFF] font-semibold text-[#F6F3EC]"
                     : isDisabled
-                      ? "cursor-not-allowed text-[#C8BEAD]"
-                      : "hover:bg-[#D9D3C9]"
-                } ${isToday && !isBoundary ? "ring-1 ring-inset ring-[#17171A]/40" : ""}`}
+                      ? "cursor-not-allowed text-[#DBD8D2]"
+                      : "hover:bg-[#DBD8D2]"
+                } ${isToday && !isBoundary ? "ring-1 ring-inset ring-[#111214]/40" : ""}`}
               >
                 {Number(cell.date.slice(8, 10))}
               </button>
@@ -301,7 +301,7 @@ export function PeriodRangeSelector({ value, presets, onApply, today, minDate, m
   }
 
   const rightMonth = shiftCalendarMonth(leftMonth, 1);
-  const cancelColors = inline ? "text-overview-text-secondary hover:bg-overview-surface-hover" : "text-[#17171A] hover:bg-[#EFE9E0]";
+  const cancelColors = inline ? "text-overview-text-secondary hover:bg-overview-surface-hover" : "text-[#111214] hover:bg-[#EDEAE3]";
 
   return (
     <div ref={containerRef} className={inline ? "w-full text-left" : "relative inline-block w-full text-left sm:w-auto"}>
@@ -314,11 +314,11 @@ export function PeriodRangeSelector({ value, presets, onApply, today, minDate, m
         aria-expanded={open}
         className={`mitza-pressable flex min-h-11 w-full items-center justify-between gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium disabled:pointer-events-none disabled:opacity-50 sm:inline-flex sm:w-auto sm:min-h-0 sm:justify-start ${
           inline ? "border-overview-border bg-overview-surface text-overview-text-primary hover:bg-overview-surface-hover"
-            : "border-[#C8BEAD] bg-white text-[#17171A] hover:bg-[#EFE9E0]"
+            : "border-[#DBD8D2] bg-white text-[#111214] hover:bg-[#EDEAE3]"
         }`}
       >
         {closedLabel}
-        <ChevronDown className={`h-3.5 w-3.5 shrink-0 ${inline ? "text-overview-text-secondary" : "text-[#6F6B65]"}`} aria-hidden="true" />
+        <ChevronDown className={`h-3.5 w-3.5 shrink-0 ${inline ? "text-overview-text-secondary" : "text-[#5F5E5D]"}`} aria-hidden="true" />
       </button>
 
       {open && (
@@ -343,18 +343,18 @@ export function PeriodRangeSelector({ value, presets, onApply, today, minDate, m
             aria-label="Selecionar período"
             className={inline
               ? "mt-2 flex max-w-full flex-col rounded-xl border border-overview-border bg-overview-surface"
-              : "fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col rounded-t-2xl border border-[#C8BEAD] bg-white shadow-lg sm:absolute sm:inset-x-auto sm:inset-y-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:max-h-none sm:w-auto sm:max-w-[calc(100vw_-_2rem)] sm:overflow-auto sm:rounded-xl"}
+              : "fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col rounded-t-2xl border border-[#DBD8D2] bg-white shadow-lg sm:absolute sm:inset-x-auto sm:inset-y-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:max-h-none sm:w-auto sm:max-w-[calc(100vw_-_2rem)] sm:overflow-auto sm:rounded-xl"}
           >
             <div className={inline ? "px-3 pt-3 text-sm text-overview-text-secondary" : "hidden"}>
               {draft.start && !draft.end ? "Selecione a data final." : "Selecione a data inicial e a final."}
             </div>
-            {!inline && <div className="flex items-center justify-between border-b border-[#EFE9E0] px-4 py-3 sm:hidden">
-              <span className="text-sm font-semibold text-[#17171A]">Selecionar período</span>
+            {!inline && <div className="flex items-center justify-between border-b border-[#EDEAE3] px-4 py-3 sm:hidden">
+              <span className="text-sm font-semibold text-[#111214]">Selecionar período</span>
               <button
                 type="button"
                 onClick={() => closePanel(true)}
                 aria-label="Fechar"
-                className="flex h-11 w-11 items-center justify-center rounded-full text-[#17171A] hover:bg-[#EFE9E0]"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-[#111214] hover:bg-[#EDEAE3]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -370,14 +370,14 @@ export function PeriodRangeSelector({ value, presets, onApply, today, minDate, m
                 nesses aparelhos bem estreitos mantém o empilhado antigo,
                 que continua seguro em qualquer largura. */}
             <div className="flex flex-1 flex-row overflow-y-auto max-[359px]:flex-col">
-              {(!inline || presets.length > 0) && <div className="flex w-28 shrink-0 flex-col gap-0.5 border-r border-[#EFE9E0] p-2 sm:w-40 sm:gap-1 sm:p-3 max-[359px]:w-full max-[359px]:border-b max-[359px]:border-r-0 max-[359px]:p-3">
+              {(!inline || presets.length > 0) && <div className="flex w-28 shrink-0 flex-col gap-0.5 border-r border-[#EDEAE3] p-2 sm:w-40 sm:gap-1 sm:p-3 max-[359px]:w-full max-[359px]:border-b max-[359px]:border-r-0 max-[359px]:p-3">
                 {presets.map((preset) => (
                   <button
                     key={preset.key}
                     type="button"
                     onClick={() => handlePresetClick(preset)}
                     className={`flex min-h-9 w-full shrink-0 items-center rounded-md px-2 text-left text-xs font-medium sm:w-auto sm:min-h-0 sm:rounded-md sm:px-2.5 sm:py-1.5 sm:text-sm max-[359px]:min-h-11 max-[359px]:rounded-lg max-[359px]:px-3 max-[359px]:text-sm ${
-                      draftPreset?.key === preset.key ? "bg-[#D8F238] text-[#17171A]" : "text-[#17171A] hover:bg-[#EFE9E0]"
+                      draftPreset?.key === preset.key ? "bg-[#1E5EFF] text-[#F6F3EC]" : "text-[#111214] hover:bg-[#EDEAE3]"
                     }`}
                   >
                     {preset.label}
@@ -417,7 +417,7 @@ export function PeriodRangeSelector({ value, presets, onApply, today, minDate, m
                 junto com presets/calendário) — "Aplicar" precisa continuar
                 alcançável com uma mão mesmo com o teclado do sistema aberto
                 ou pouca altura disponível (item 11 do pedido). */}
-            <div className={`flex shrink-0 items-center justify-end gap-2 border-t px-4 py-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:px-2.5 sm:pb-3 ${inline ? "border-overview-border" : "border-[#EFE9E0]"}`}>
+            <div className={`flex shrink-0 items-center justify-end gap-2 border-t px-4 py-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:px-2.5 sm:pb-3 ${inline ? "border-overview-border" : "border-[#EDEAE3]"}`}>
               <button
                 type="button"
                 onClick={() => closePanel(false)}
@@ -429,7 +429,7 @@ export function PeriodRangeSelector({ value, presets, onApply, today, minDate, m
                 type="button"
                 onClick={handleApplyClick}
                 disabled={!canApply}
-                className={`flex min-h-11 items-center rounded-md px-3.5 text-sm font-semibold disabled:pointer-events-none disabled:opacity-50 sm:min-h-0 sm:py-1.5 ${inline ? "bg-brand text-white hover:bg-brand-hover" : "bg-[#D8F238] text-[#17171A] hover:brightness-95"}`}
+                className={`flex min-h-11 items-center rounded-md px-3.5 text-sm font-semibold disabled:pointer-events-none disabled:opacity-50 sm:min-h-0 sm:py-1.5 ${inline ? "bg-brand text-white hover:bg-brand-hover" : "bg-[#1E5EFF] text-[#F6F3EC] hover:brightness-95"}`}
               >
                 Aplicar
               </button>

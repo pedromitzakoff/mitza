@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Manrope, Geist_Mono } from "next/font/google";
+import { Archivo_Black, Manrope, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { getCurrentProfile } from "@/lib/auth";
 import { loadAgencyAccountsTree } from "@/lib/agency-accounts-tree-data";
@@ -11,6 +11,13 @@ import { NavigationProgress } from "./navigation-progress";
 
 const manrope = Manrope({
   variable: "--font-manrope",
+  subsets: ["latin"],
+});
+
+// Archivo Black: só no logo "KOFF." (Brand Book v1.2), nunca em títulos.
+const archivoBlack = Archivo_Black({
+  variable: "--font-archivo-black",
+  weight: "400",
   subsets: ["latin"],
 });
 
@@ -70,7 +77,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${manrope.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${manrope.variable} ${archivoBlack.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <NavigationProgress />

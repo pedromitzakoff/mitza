@@ -65,15 +65,15 @@ export function ReportHeader({
   return (
     <header className={clearsMobileMenuButton ? "pt-14 md:pt-0" : undefined}>
       {backHref ? (
-        <Link href={backHref} className="text-sm font-semibold text-[#6F6B65] hover:text-[#17171A]">
+        <Link href={backHref} className="text-sm font-semibold text-[#5F5E5D] hover:text-[#111214]">
           &larr; {clientName}
         </Link>
       ) : (
-        <p className="text-sm font-semibold text-[#6F6B65]">{clientName}</p>
+        <p className="text-sm font-semibold text-[#5F5E5D]">{clientName}</p>
       )}
 
-      <h1 className="mt-0.5 text-xl font-bold tracking-tight text-[#17171A] sm:text-2xl">{title}</h1>
-      {subtitle && <p className="mt-0.5 text-sm text-[#6F6B65]">{subtitle}</p>}
+      <h1 className="mt-0.5 text-xl font-bold tracking-tight text-[#111214] sm:text-2xl">{title}</h1>
+      {subtitle && <p className="mt-0.5 text-sm text-[#5F5E5D]">{subtitle}</p>}
 
       <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
         <div className="min-w-0 flex-1 sm:flex-none">{periodControl}</div>
@@ -86,7 +86,7 @@ export function ReportHeader({
               href={pdfHref}
               aria-label="Baixar PDF"
               title="Baixar PDF"
-              className="mitza-pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#C8BEAD] bg-white text-[#17171A] hover:bg-[#EFE9E0] sm:h-auto sm:w-auto sm:gap-1.5 sm:rounded-md sm:border-none sm:bg-brand sm:px-3.5 sm:py-1.5 sm:text-sm sm:font-medium sm:text-white sm:hover:bg-brand-hover"
+              className="mitza-pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#DBD8D2] bg-white text-[#111214] hover:bg-[#EDEAE3] sm:h-auto sm:w-auto sm:gap-1.5 sm:rounded-md sm:border-none sm:bg-brand sm:px-3.5 sm:py-1.5 sm:text-sm sm:font-medium sm:text-white sm:hover:bg-brand-hover"
             >
               <Download className="h-[18px] w-[18px] sm:hidden" aria-hidden="true" />
               <span className="hidden sm:inline">Baixar PDF</span>

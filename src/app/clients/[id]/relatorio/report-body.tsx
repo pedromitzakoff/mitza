@@ -21,30 +21,30 @@ function FunnelPanorama({
 }) {
   return (
     <section id="funis" className="pb-6 sm:pb-9">
-      <h2 className="hidden text-2xl font-bold tracking-tight text-[#17171A] sm:block">Funis</h2>
-      <div className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#6F6B65] sm:hidden">Funis</div>
+      <h2 className="hidden text-2xl font-bold tracking-tight text-[#111214] sm:block">Funis</h2>
+      <div className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#5F5E5D] sm:hidden">Funis</div>
 
       <div className="mt-3 flex flex-col gap-3">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#6F6B65]">Investimento total</div>
-          <div className="text-2xl font-bold text-[#17171A]">{formatCurrency(panorama.totalSpend)}</div>
+          <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5F5E5D]">Investimento total</div>
+          <div className="text-2xl font-bold text-[#111214]">{formatCurrency(panorama.totalSpend)}</div>
         </div>
 
         {panorama.breakdown.length === 0 && panorama.unassignedSpend === 0 ? (
-          <p className="text-sm text-[#6F6B65]">Nenhuma campanha com investimento neste período ainda tem funil confirmado.</p>
+          <p className="text-sm text-[#5F5E5D]">Nenhuma campanha com investimento neste período ainda tem funil confirmado.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {panorama.breakdown.map((entry) => (
               <div
                 key={entry.funnelId}
-                className="inline-flex items-center gap-2 rounded-full border border-[#D9D3C9] bg-white/70 px-3 py-1.5 text-xs font-semibold text-[#17171A]"
+                className="inline-flex items-center gap-2 rounded-full border border-[#DBD8D2] bg-white/70 px-3 py-1.5 text-xs font-semibold text-[#111214]"
               >
-                <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#6F6B65]">{entry.funnelName}</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#5F5E5D]">{entry.funnelName}</span>
                 <span>{formatCurrency(entry.spend)}</span>
               </div>
             ))}
             {panorama.unassignedSpend > 0 && (
-              <div className="inline-flex items-center gap-2 rounded-full border border-dashed border-[#D9D3C9] bg-white/40 px-3 py-1.5 text-xs font-semibold text-[#6F6B65]">
+              <div className="inline-flex items-center gap-2 rounded-full border border-dashed border-[#DBD8D2] bg-white/40 px-3 py-1.5 text-xs font-semibold text-[#5F5E5D]">
                 <span className="text-[11px] font-bold uppercase tracking-[0.08em]">Sem funil</span>
                 <span>{formatCurrency(panorama.unassignedSpend)}</span>
               </div>
@@ -52,7 +52,7 @@ function FunnelPanorama({
           </div>
         )}
 
-        <p className="text-xs text-[#6F6B65]">
+        <p className="text-xs text-[#5F5E5D]">
           Investimento é a única métrica somada entre funis diferentes — resultados de funis distintos nunca são combinados
           num total só (cada funil tem seus próprios indicadores, ver seletor abaixo).
           {pendingCount > 0 &&
@@ -96,7 +96,7 @@ export function ReportBody({
   const methodologyNote = document.summary.status === "ok" ? document.summary.note : null;
 
   return (
-    <div className="mt-3.5 rounded-lg bg-[#EFE9E0] px-3.5 py-4 sm:mt-5 sm:rounded-2xl sm:border sm:border-[#D9D3C9] sm:px-8 sm:py-6">
+    <div className="mt-3.5 rounded-lg bg-[#EDEAE3] px-3.5 py-4 sm:mt-5 sm:rounded-2xl sm:border sm:border-[#DBD8D2] sm:px-8 sm:py-6">
       {topControls && <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">{topControls}</div>}
 
       {isGeneralReportView(document.view) && document.funnelPanorama && (
@@ -104,7 +104,7 @@ export function ReportBody({
       )}
 
       {!isGeneralReportView(document.view) && document.funnelFilterMayBeIncomplete && (
-        <p className="mb-4 rounded-md border border-dashed border-[#D9D3C9] bg-white/50 px-3 py-2 text-xs text-[#6F6B65]">
+        <p className="mb-4 rounded-md border border-dashed border-[#DBD8D2] bg-white/50 px-3 py-2 text-xs text-[#5F5E5D]">
           Algumas campanhas deste funil não têm ID confiável ou têm nome ambíguo entre campanhas do período — Públicos,
           Criativos e Posicionamentos abaixo podem estar incompletos pra este funil especificamente (Campanhas continua
           completo, sempre filtrado por ID).
@@ -113,9 +113,9 @@ export function ReportBody({
 
       <ReportFilterableTables document={document} sectioned={sectioned} />
 
-      <div className="border-t border-[#D9D3C9] pt-4 sm:pt-5">
-        {methodologyNote && <p className="text-xs text-[#6F6B65] sm:hidden">{methodologyNote}</p>}
-        <p className="mt-1 text-xs text-[#6F6B65] sm:mt-0">Meta Ads — gerado em {document.generatedAtLabel}.</p>
+      <div className="border-t border-[#DBD8D2] pt-4 sm:pt-5">
+        {methodologyNote && <p className="text-xs text-[#5F5E5D] sm:hidden">{methodologyNote}</p>}
+        <p className="mt-1 text-xs text-[#5F5E5D] sm:mt-0">Meta Ads — gerado em {document.generatedAtLabel}.</p>
       </div>
     </div>
   );

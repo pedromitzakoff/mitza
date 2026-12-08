@@ -8,7 +8,7 @@ import type { PerformanceReportHero, PerformanceReportSummaryBlock } from "@/lib
  * rodada foi "não redesenhe o desktop". O mobile (`sm:hidden`, componentes
  * abaixo) é uma composição nova: resultado principal (`hero`) com
  * protagonismo tipográfico real, métricas secundárias em linhas de 2 sem
- * card/borda própria, e a grande superfície `#17171A` removida — ela
+ * card/borda própria, e a grande superfície `#111214` removida — ela
  * dominava o primeiro viewport mais do que a identidade KOFF pede (creme/
  * areia = superfície, grafite = só tipografia/contraste, nunca uma massa
  * inteira). Nenhum valor é recalculado aqui — `hero`/`summary.kpis` já
@@ -16,7 +16,7 @@ import type { PerformanceReportHero, PerformanceReportSummaryBlock } from "@/lib
  */
 export function ReportKpiGrid({ summary, hero }: { summary: PerformanceReportSummaryBlock; hero: PerformanceReportHero | null }) {
   if (summary.status !== "ok") {
-    return <p className="pt-2 text-sm text-[#6F6B65]">{summary.message}</p>;
+    return <p className="pt-2 text-sm text-[#5F5E5D]">{summary.message}</p>;
   }
 
   return (
@@ -57,10 +57,10 @@ function chunkPairs<T>(items: T[]): T[][] {
  * semáforo) — só mais peso visual, sem virar aviso. */
 function ComparisonNote({ comparison }: { comparison: { text: string; tone: AnalyticsKpiComparisonTone } }) {
   if (comparison.tone === "positive") {
-    return <span className="inline-block rounded-full bg-[#D8F238] px-2 py-0.5 text-[11px] font-bold text-[#17171A]">{comparison.text}</span>;
+    return <span className="inline-block rounded-full bg-[#1E5EFF] px-2 py-0.5 text-[11px] font-bold text-[#F6F3EC]">{comparison.text}</span>;
   }
   return (
-    <span className={`text-[11px] font-semibold ${comparison.tone === "negative" ? "text-[#17171A]" : "text-[#6F6B65]"}`}>{comparison.text}</span>
+    <span className={`text-[11px] font-semibold ${comparison.tone === "negative" ? "text-[#111214]" : "text-[#5F5E5D]"}`}>{comparison.text}</span>
   );
 }
 
@@ -71,8 +71,8 @@ function SecondaryMetricRow({ kpis }: { kpis: AnalyticsKpiCard[] }) {
       <div className="flex gap-6">
         {kpis.map((kpi) => (
           <div key={kpi.key} className="min-w-0 flex-1">
-            <div className="text-2xl font-bold tabular-nums tracking-tight text-[#17171A]">{kpi.value}</div>
-            <div className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#6F6B65]">{kpi.label}</div>
+            <div className="text-2xl font-bold tabular-nums tracking-tight text-[#111214]">{kpi.value}</div>
+            <div className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#5F5E5D]">{kpi.label}</div>
           </div>
         ))}
       </div>
@@ -99,15 +99,15 @@ function MobileSummary({ kpis, hero }: { kpis: AnalyticsKpiCard[]; hero: Perform
     <div className="sm:hidden">
       {hero && (
         <div>
-          <div className="text-[52px] font-extrabold leading-[0.9] tracking-tight text-[#17171A]">{hero.value}</div>
-          <div className="mt-1 text-base font-semibold text-[#6F6B65]">{hero.label}</div>
+          <div className="text-[52px] font-extrabold leading-[0.9] tracking-tight text-[#111214]">{hero.value}</div>
+          <div className="mt-1 text-base font-semibold text-[#5F5E5D]">{hero.label}</div>
         </div>
       )}
 
       {rows.length > 0 && (
         <div className={`flex flex-col gap-4 ${hero ? "mt-6" : ""}`}>
           <SecondaryMetricRow kpis={rows[0]} />
-          {rows.length > 1 && <div className="h-px bg-[#D9D3C9]" aria-hidden="true" />}
+          {rows.length > 1 && <div className="h-px bg-[#DBD8D2]" aria-hidden="true" />}
           {rows.slice(1).map((row, index) => (
             <SecondaryMetricRow key={index} kpis={row} />
           ))}
@@ -147,18 +147,18 @@ function DesktopSummary({ kpis, note, hero }: { kpis: AnalyticsKpiCard[]; note: 
               key={kpi.key}
               className={
                 isAccent
-                  ? "min-h-[110px] rounded-2xl border border-[#17171A] bg-[#17171A] p-5"
-                  : "min-h-[110px] rounded-2xl border border-[#D9D3C9] bg-white p-5"
+                  ? "min-h-[110px] rounded-2xl border border-[#111214] bg-[#111214] p-5"
+                  : "min-h-[110px] rounded-2xl border border-[#DBD8D2] bg-white p-5"
               }
             >
-              <div className={`text-xs font-bold ${isAccent ? "text-[#B9B9BA]" : "text-[#6F6B65]"}`}>{kpi.label}</div>
-              <div className={`mt-2.5 text-[28px] font-extrabold tracking-tight ${isAccent ? "text-white" : "text-[#17171A]"}`}>{kpi.value}</div>
-              {kpi.comparison && <div className={`mt-2 text-xs ${isAccent ? "text-[#BCBCBD]" : "text-[#6F6B65]"}`}>{kpi.comparison.text}</div>}
+              <div className={`text-xs font-bold ${isAccent ? "text-[#B6B4B0]" : "text-[#5F5E5D]"}`}>{kpi.label}</div>
+              <div className={`mt-2.5 text-[28px] font-extrabold tracking-tight ${isAccent ? "text-white" : "text-[#111214]"}`}>{kpi.value}</div>
+              {kpi.comparison && <div className={`mt-2 text-xs ${isAccent ? "text-[#B6B4B0]" : "text-[#5F5E5D]"}`}>{kpi.comparison.text}</div>}
             </div>
           );
         })}
       </div>
-      <p className="mt-4 border-l-[3px] border-[#C8BEAD] bg-white/60 px-4 py-3 text-xs text-[#6F6B65]">{note}</p>
+      <p className="mt-4 border-l-[3px] border-[#DBD8D2] bg-white/60 px-4 py-3 text-xs text-[#5F5E5D]">{note}</p>
     </div>
   );
 }

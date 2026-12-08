@@ -41,12 +41,12 @@ export function ReportFunnelSelector({
   }
 
   return (
-    <div className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full border border-[#D9D3C9] bg-white p-1 text-xs font-semibold">
+    <div className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full border border-[#DBD8D2] bg-white p-1 text-xs font-semibold">
       {options.map((option) => (
         <Link
           key={option.id}
           href={buildReportViewHref(basePath, option.id, activePreset, custom)}
-          className={`rounded-full px-3 py-1.5 ${view === option.id ? "bg-[#17171A] text-white" : "text-[#6F6B65] hover:text-[#17171A]"}`}
+          className={`rounded-full px-3 py-1.5 ${view === option.id ? "bg-[#111214] text-white" : "text-[#5F5E5D] hover:text-[#111214]"}`}
         >
           {option.name}
         </Link>

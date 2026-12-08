@@ -538,7 +538,14 @@ function SidebarContent({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="hidden shrink-0 items-center justify-end px-2 pb-1 pt-1.5 md:flex">
+      <div className={`hidden shrink-0 items-center px-2 pb-1 pt-1.5 md:flex ${collapsed ? "justify-center" : "justify-between"}`}>
+        {/* Logo "KOFF." do Brand Book v1.2: Archivo Black em Claro, ponto em
+            Azul Vivo. Some no menu recolhido, onde só cabe o botão. */}
+        {!collapsed && (
+          <span className="pl-1.5 font-display text-xl leading-none tracking-tight text-sidebar-foreground">
+            KOFF<span className="text-brand">.</span>
+          </span>
+        )}
         <button
           type="button"
           onClick={toggleCollapsed}
