@@ -108,10 +108,17 @@ ok(
   "o merge é só PONTE de dados — importa só o TIPO de CockpitDailyEvolutionPoint (nunca a função, nenhum cálculo novo aqui)",
   mergeLibSource.includes('import type { CockpitDailyEvolutionPoint } from "./cockpit-daily-evolution";'),
 );
-ok("escalas/unidades preservadas — cada métrica mantém seu próprio eixo (ChartMetricUnit), nunca dual-axis", evolutionSource.includes("formatMetricValue(unit, value)") && !evolutionSource.includes("yAxisId"));
+// Layout do protótipo KOFF (08/12/2026, pedido do usuário: "1 grande
+// grafico só mais completo"): os dois painéis viraram um gráfico combinado —
+// linha e barras, cada uma no SEU eixo (yAxisId), formatado pela própria
+// unidade. Unidades continuam nunca misturadas no mesmo eixo.
 ok(
-  "dois painéis fixos, cada um com seletor PRÓPRIO e independente (substituiu o modo 'Outra métrica', removido por pedido explícito do usuário)",
-  evolutionSource.includes('side="left"') && evolutionSource.includes('side="right"') && !evolutionSource.includes('"other_metric"'),
+  "escalas/unidades preservadas — linha e barras em eixos próprios, cada um formatado pela unidade da sua métrica",
+  evolutionSource.includes('yAxisId="line"') && evolutionSource.includes('yAxisId="bar"') && evolutionSource.includes("formatMetricValue(line.unit, value)") && evolutionSource.includes("formatMetricValue(bar.unit, value)"),
+);
+ok(
+  "gráfico único com dois seletores independentes (linha = antigo lado esquerdo, barras = antigo lado direito), nunca o modo 'Outra métrica'",
+  evolutionSource.includes('handleSelect("left"') && evolutionSource.includes('handleSelect("right"') && !evolutionSource.includes('"other_metric"'),
 );
 ok("estado vazio nunca fabrica gráfico — mensagem explícita decidida por quem monta a página", evolutionSource.includes("emptyMessage"));
 

@@ -365,8 +365,8 @@ console.log("\nH — checagens estruturais (UI sem DOM neste ambiente)\n");
   );
 
   ok(
-    "ordem obrigatória na grade: CockpitBudgetCard (Investimento) vem ANTES do map de Resultado/Custo",
-    pageSource.indexOf("<CockpitBudgetCard") < pageSource.indexOf("resultCards.map"),
+    "ordem obrigatória na grade: CockpitBudgetCard (Investimento) vem ANTES de Resultado/Custo",
+    pageSource.indexOf("<CockpitBudgetCard") < pageSource.indexOf("<CockpitResultCard"),
   );
 
   ok(
@@ -381,8 +381,10 @@ console.log("\nH — checagens estruturais (UI sem DOM neste ambiente)\n");
 
   const evolutionSource = loadSource("src", "app", "clients", "cockpit-evolution-section.tsx");
   ok(
-    "Evolução sempre renderiza EXATAMENTE dois painéis (side/left+right), lado a lado no desktop",
-    evolutionSource.includes('side="left"') && evolutionSource.includes('side="right"') && evolutionSource.includes("lg:grid-cols-2"),
+    // Layout do protótipo KOFF (08/12/2026): um gráfico combinado, linha
+    // (seleção "left") + barras (seleção "right"), cada uma no seu eixo.
+    "Evolução renderiza UM gráfico combinado com as duas seleções (left = linha, right = barras)",
+    evolutionSource.includes("<ComposedChart") && evolutionSource.includes('handleSelect("left"') && evolutionSource.includes('handleSelect("right"'),
   );
   const evolutionSourceWithoutComments = evolutionSource.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   ok(

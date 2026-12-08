@@ -28,6 +28,7 @@ import { resolveManualActualSpend } from "@/lib/effective-spend";
 import { todayDateString, todayUTC } from "@/lib/today";
 import { formatShortDate, formatMonthLabel } from "@/lib/format";
 import { contractStatusBannerText } from "@/lib/client-fields";
+import { fetchClickUpRecentComments, type ClickUpRecentCommentsResult } from "@/lib/clickup-recent-comments";
 import { loadClientOperationalStates } from "@/lib/client-operational-state-data";
 import { evaluateCpaDiagnostic } from "@/lib/metric-diagnostics";
 import { listClientGoals, resolvePrimaryGoal, resolveChannelGoal, type ClientGoal } from "@/lib/client-goals";
@@ -212,6 +213,10 @@ export interface CockpitViewModel {
     primaryGoal: PerformanceGoal | null;
   } | null;
   externalLinks: { label: string; href: string }[];
+  /** "Últimos comentários" do ClickUp — `null` no modo compartilhado
+   * (comentários internos da agência; decisão explícita do usuário: "no
+   * link do cliente nao precisa dessa parte"). */
+  recentComments: ClickUpRecentCommentsResult | null;
 }
 
 /** Núcleo puro já existente, reaproveitado sem mudança (ver
@@ -845,6 +850,10 @@ export async function buildCockpitViewModel(
       })
     : [];
 
+  // Disparado já aqui (em paralelo às consultas da Meta abaixo) e só
+  // aguardado no fim. Nunca chamado pro visitante compartilhado.
+  const recentCommentsPromise = viewer.kind === "agency" ? fetchClickUpRecentComments(client.name) : Promise.resolve(null);
+
   // Saldo da conta Meta Ads: decisão explícita do usuário — informação de
   // billing da agência, nunca calculada (nem a chamada à Graph API feita)
   // pra um visitante compartilhado.
@@ -966,6 +975,7 @@ export async function buildCockpitViewModel(
   const metasHref = viewer.kind === "agency" ? buildMetasHref(client.id, { month: monthParam }, {}) : null;
   const headerChannelsLabel = clientChannels.map((c) => TRAFFIC_CHANNELS[c].label).join(" + ");
   const showMetaSection = clientChannels.includes("meta");
+  const recentComments = await recentCommentsPromise;
 
   return {
     clientId: client.id,
@@ -1024,6 +1034,7 @@ export async function buildCockpitViewModel(
         }
       : null,
     externalLinks,
+    recentComments,
   };
 }
 

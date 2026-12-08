@@ -1,12 +1,21 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useEffect, useState } from "react";
+import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatCurrency, formatCount, formatPercent, formatShortDate } from "@/lib/format";
 import type { ChartMetricUnit } from "@/lib/meta-ads-dashboard/evolution-data";
 import type { EvolutionSeriesOption } from "@/lib/cockpit-evolution-merge";
 
 /**
+ * Layout do protótipo KOFF (pedido do usuário, 08/12/2026: "1 grande
+ * grafico só mais completo"): os dois gráficos lado a lado viraram UM
+ * gráfico combinado — a métrica do antigo lado esquerdo (padrão:
+ * resultados) é a LINHA, a do antigo lado direito (padrão: investimento)
+ * são as BARRAS, cada uma no seu eixo. As chaves "left"/"right" do
+ * `localStorage` continuam as mesmas, então a escolha salva de cada
+ * cliente vira linha/barras sem perder nada. O histórico abaixo descreve
+ * as etapas anteriores.
+ *
  * KOFF Analytics — "Refinamento de UX e filtros globais do Cockpit" (pedido
  * explícito do usuário): "Evolução da performance" passa a ser SEMPRE
  * exatamente DOIS gráficos visíveis, lado a lado no desktop, cada um com
@@ -57,7 +66,7 @@ export function formatSignedPercent(fraction: number): string {
   return `${sign}${formatPercent(Math.abs(fraction) * 100)}`;
 }
 
-export type ChartRow = { date: string; value: number | null; previousValue?: number | null };
+export type ChartRow = { date: string; value: number | null; previousValue?: number | null; barValue?: number | null };
 
 /** Monta as linhas do gráfico — período atual sempre; período anterior
  * (quando existe e o toggle está ligado) entra alinhado por ÍNDICE/posição,
@@ -110,51 +119,76 @@ function saveStoredMetricId(clientId: string, side: Side, id: string) {
   }
 }
 
-/** Tooltip próprio — igual acessível por toque no celular (Recharts ativa
- * no toque por padrão, mesmo componente/sem lib nova) — mostra a data, o
- * valor exato do dia e, quando o período anterior está sendo comparado, o
- * valor equivalente + variação daquele dia específico (não a do período
- * inteiro, que já vive no cabeçalho). */
+/** Acrescenta a série das barras às linhas, casando pela data (as duas
+ * séries vêm do mesmo período consultado). */
+function attachBarValues(rows: ChartRow[], bar: EvolutionSeriesOption | undefined): ChartRow[] {
+  if (!bar) return rows;
+  const byDate = new Map(bar.current.map((point) => [point.date, point.value]));
+  return rows.map((row) => ({ ...row, barValue: byDate.get(row.date) ?? null }));
+}
+
+/** Mesmo corte de `trimTrailingEmptyRows`, considerando linha OU barra:
+ * um dia só com investimento (sem resultado ainda) continua no gráfico. */
+function trimTrailingEmptyCombinedRows(rows: ChartRow[]): ChartRow[] {
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const row = rows[i];
+    if (row.value !== null || (row.barValue !== undefined && row.barValue !== null)) return rows.slice(0, i + 1);
+  }
+  return rows;
+}
+
 interface EvolutionTooltipProps {
   active?: boolean;
   label?: string | number;
   payload?: readonly { payload?: ChartRow }[];
-  unit: ChartMetricUnit;
+  line: EvolutionSeriesOption;
+  bar: EvolutionSeriesOption | undefined;
 }
 
-function EvolutionTooltip({ active, payload, label, unit }: EvolutionTooltipProps) {
+function EvolutionTooltip({ active, payload, label, line, bar }: EvolutionTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   const row = payload[0]?.payload;
-  if (!row || row.value === null) return null;
-
+  if (!row) return null;
   const dayVariation = computeVariationFraction(row.value, row.previousValue);
 
   return (
     <div className="rounded-lg border border-overview-border bg-overview-surface px-3 py-2 text-xs text-overview-text-primary shadow-sm">
       <p className="font-medium">{typeof label === "string" ? formatShortDate(label) : label}</p>
-      <p className="mt-1 tabular-nums">{formatMetricValue(unit, row.value)}</p>
+      <p className="mt-1 flex items-center gap-1.5 tabular-nums">
+        <span className="h-0.5 w-3 shrink-0 rounded bg-brand" aria-hidden="true" />
+        {line.label}: {row.value !== null ? formatMetricValue(line.unit, row.value) : "—"}
+      </p>
       {row.previousValue !== undefined && row.previousValue !== null && (
-        <p className="mt-0.5 text-overview-text-muted tabular-nums">
-          Período anterior: {formatMetricValue(unit, row.previousValue)}
+        <p className="mt-0.5 pl-[18px] text-overview-text-muted tabular-nums">
+          Período anterior: {formatMetricValue(line.unit, row.previousValue)}
           {dayVariation !== null && <span> ({formatSignedPercent(dayVariation)})</span>}
+        </p>
+      )}
+      {bar && (
+        <p className="mt-1 flex items-center gap-1.5 tabular-nums">
+          <span className="h-2.5 w-3 shrink-0 rounded-sm bg-brand/25" aria-hidden="true" />
+          {bar.label}: {row.barValue !== undefined && row.barValue !== null ? formatMetricValue(bar.unit, row.barValue) : "—"}
         </p>
       )}
     </div>
   );
 }
 
-function EvolutionChartHeader({ metric }: { metric: EvolutionSeriesOption }) {
+function MetricTotal({ metric, swatch }: { metric: EvolutionSeriesOption; swatch: "line" | "bar" }) {
   const variation = computeVariationFraction(metric.total, metric.previousTotal);
   return (
-    <div className="flex items-baseline justify-between gap-2">
-      <p className="text-xs font-medium text-overview-text-secondary">{metric.label}</p>
-      <div className="flex items-baseline gap-1.5">
-        <p className="text-lg font-semibold tabular-nums text-overview-text-primary">
+    <div className="min-w-0">
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-overview-text-secondary">
+        <span className={swatch === "line" ? "h-0.5 w-3.5 shrink-0 rounded bg-brand" : "h-3 w-3.5 shrink-0 rounded-sm bg-brand/25"} aria-hidden="true" />
+        <span className="truncate">{metric.label}</span>
+      </p>
+      <div className="mt-0.5 flex items-baseline gap-2">
+        <p className="text-xl font-bold tracking-tight tabular-nums text-overview-text-primary">
           {metric.total !== null ? formatMetricValue(metric.unit, metric.total) : "—"}
         </p>
         {variation !== null && (
           <span className={`text-xs font-medium tabular-nums ${variation > 0 ? "text-emerald-600" : variation < 0 ? "text-red-600" : "text-overview-text-muted"}`}>
-            {formatSignedPercent(variation)}
+            {variation > 0 ? "▲" : variation < 0 ? "▼" : ""} {formatSignedPercent(variation)} vs. anterior
           </span>
         )}
       </div>
@@ -162,13 +196,13 @@ function EvolutionChartHeader({ metric }: { metric: EvolutionSeriesOption }) {
   );
 }
 
-function EvolutionChartPanel({ unit, rows }: { unit: ChartMetricUnit; rows: ChartRow[] }) {
+function CombinedEvolutionChart({ line, bar, rows }: { line: EvolutionSeriesOption; bar: EvolutionSeriesOption | undefined; rows: ChartRow[] }) {
   const hasPrevious = rows.some((r) => r.previousValue !== undefined);
 
   return (
-    <div className="h-64 w-full">
+    <div className="h-72 w-full lg:h-80">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={rows} margin={{ top: 4, right: 12, bottom: 0, left: 0 }}>
+        <ComposedChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
           <CartesianGrid stroke="var(--overview-border)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="date"
@@ -179,25 +213,29 @@ function EvolutionChartPanel({ unit, rows }: { unit: ChartMetricUnit; rows: Char
             minTickGap={32}
           />
           <YAxis
-            tickFormatter={(value: number) => formatMetricValue(unit, value)}
+            yAxisId="line"
+            tickFormatter={(value: number) => formatMetricValue(line.unit, value)}
             tick={{ fontSize: 11, fill: "var(--overview-text-muted)" }}
             axisLine={false}
             tickLine={false}
             width={72}
           />
-          <Tooltip content={(props) => <EvolutionTooltip {...props} unit={unit} />} trigger="hover" />
-          <Line
-            type="monotone"
-            dataKey="value"
-            stroke="var(--brand)"
-            strokeWidth={2}
-            dot={{ r: 2, strokeWidth: 0, fill: "var(--brand)" }}
-            activeDot={{ r: 4 }}
-            connectNulls={false}
-            isAnimationActive={false}
-          />
+          {bar && (
+            <YAxis
+              yAxisId="bar"
+              orientation="right"
+              tickFormatter={(value: number) => formatMetricValue(bar.unit, value)}
+              tick={{ fontSize: 11, fill: "var(--overview-text-muted)" }}
+              axisLine={false}
+              tickLine={false}
+              width={72}
+            />
+          )}
+          <Tooltip content={(props) => <EvolutionTooltip {...props} line={line} bar={bar} />} trigger="hover" cursor={{ fill: "var(--overview-border)", opacity: 0.35 }} />
+          {bar && <Bar yAxisId="bar" dataKey="barValue" fill="var(--brand)" fillOpacity={0.18} radius={[3, 3, 0, 0]} maxBarSize={28} isAnimationActive={false} />}
           {hasPrevious && (
             <Line
+              yAxisId="line"
               type="monotone"
               dataKey="previousValue"
               stroke="var(--overview-text-muted)"
@@ -208,63 +246,19 @@ function EvolutionChartPanel({ unit, rows }: { unit: ChartMetricUnit; rows: Char
               isAnimationActive={false}
             />
           )}
-        </LineChart>
+          <Line
+            yAxisId="line"
+            type="monotone"
+            dataKey="value"
+            stroke="var(--brand)"
+            strokeWidth={2.5}
+            dot={{ r: 2.5, strokeWidth: 0, fill: "var(--brand)" }}
+            activeDot={{ r: 5 }}
+            connectNulls={false}
+            isAnimationActive={false}
+          />
+        </ComposedChart>
       </ResponsiveContainer>
-    </div>
-  );
-}
-
-function EvolutionChartSlot({
-  side,
-  series,
-  selectedId,
-  onSelect,
-}: {
-  side: Side;
-  series: EvolutionSeriesOption[];
-  selectedId: string;
-  onSelect: (id: string) => void;
-}) {
-  const formId = useId();
-  const metric = series.find((s) => s.id === selectedId) ?? series[0];
-  const [showPrevious, setShowPrevious] = useState(false);
-  const canComparePrevious = Boolean(metric?.previous && metric.previous.length > 0);
-
-  return (
-    <div className="rounded-lg border border-overview-border bg-overview-surface p-3">
-      <div className="flex items-center gap-2">
-        <select
-          aria-label={side === "left" ? "Métrica do gráfico esquerdo" : "Métrica do gráfico direito"}
-          id={`${formId}-metric`}
-          value={metric?.id ?? ""}
-          onChange={(event) => onSelect(event.target.value)}
-          className={SELECT_CLASS}
-        >
-          {series.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-        {canComparePrevious && (
-          <label className="flex shrink-0 items-center gap-1.5 text-[11px] text-overview-text-secondary">
-            <input type="checkbox" checked={showPrevious} onChange={(event) => setShowPrevious(event.target.checked)} className="h-3.5 w-3.5" />
-            Período anterior
-          </label>
-        )}
-      </div>
-      {metric ? (
-        <>
-          <div className="mt-3">
-            <EvolutionChartHeader metric={metric} />
-          </div>
-          <div className="mt-2">
-            <EvolutionChartPanel unit={metric.unit} rows={trimTrailingEmptyRows(buildRows(metric.current, metric.previous, showPrevious && canComparePrevious))} />
-          </div>
-        </>
-      ) : (
-        <p className="mt-3 text-sm text-overview-text-secondary">Nenhuma métrica disponível.</p>
-      )}
     </div>
   );
 }
@@ -289,10 +283,9 @@ export function CockpitEvolutionSection({
   clientId: string;
   series: EvolutionSeriesOption[];
   /** Resolvidos por quem monta a página, com o contexto completo de quais
-   * séries existem pra este cliente neste escopo (pedido explícito do
-   * usuário: "esquerda = resultados; direita = investimento") — este
-   * componente nunca decide sozinho qual id "parece" ser resultado/
-   * investimento. */
+   * séries existem pra este cliente neste escopo: "left" = linha (padrão
+   * resultados), "right" = barras (padrão investimento) — este componente
+   * nunca decide sozinho qual id "parece" ser resultado/investimento. */
   defaultLeftId: string;
   defaultRightId: string;
   freshness?: CockpitEvolutionFreshnessView | null;
@@ -301,13 +294,7 @@ export function CockpitEvolutionSection({
 }) {
   const [leftId, setLeftId] = useState(defaultLeftId);
   const [rightId, setRightId] = useState(defaultRightId);
-  // Etapa "Otimizacao mobile - Fase 1" (pedido explicito do usuario): no
-  // celular, mostrar UM grafico por vez (menos rolagem, mais foco) com uma
-  // aba pra alternar - nunca uma segunda logica de dados/selecao, so um
-  // "qual dos dois paineis ja montados esta visivel agora" puramente
-  // visual (CSS `hidden`/`block`); no desktop (`lg:`) os dois continuam
-  // sempre visiveis lado a lado, like antes.
-  const [mobileActiveSide, setMobileActiveSide] = useState<Side>("left");
+  const [showPrevious, setShowPrevious] = useState(false);
 
   // Mesmo cuidado de hidratação de sempre (CockpitAdMetricCards): a
   // primeira renderização usa sempre o default (idêntico servidor/cliente),
@@ -318,7 +305,8 @@ export function CockpitEvolutionSection({
       const storedLeft = loadStoredMetricId(clientId, "left");
       const storedRight = loadStoredMetricId(clientId, "right");
       setLeftId(storedLeft && series.some((s) => s.id === storedLeft) ? storedLeft : defaultLeftId);
-      setRightId(storedRight && series.some((s) => s.id === storedRight) ? storedRight : defaultRightId);
+      // "" = o usuário escolheu "Nenhuma" nas barras — respeitado.
+      setRightId(storedRight === "" || (storedRight && series.some((s) => s.id === storedRight)) ? storedRight : defaultRightId);
     }
     applyStoredSelection();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -330,10 +318,19 @@ export function CockpitEvolutionSection({
     saveStoredMetricId(clientId, side, id);
   }
 
+  const line = series.find((s) => s.id === leftId) ?? series[0];
+  const barCandidate = series.find((s) => s.id === rightId);
+  // Mesma métrica nos dois = só a linha (barras repetiriam o mesmo dado).
+  const bar = barCandidate && barCandidate.id !== line?.id ? barCandidate : undefined;
+  const canComparePrevious = Boolean(line?.previous && line.previous.length > 0);
+  const rows = line
+    ? trimTrailingEmptyCombinedRows(attachBarValues(buildRows(line.current, line.previous, showPrevious && canComparePrevious), bar))
+    : [];
+
   return (
-    <div>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-medium text-overview-text-primary">Evolução da performance</h2>
+    <section className="rounded-lg border border-overview-border bg-overview-surface p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h2 className="text-base font-semibold text-overview-text-primary">Evolução da performance</h2>
         {freshness && (
           <p className="shrink-0 text-right text-[11px] text-overview-text-muted">
             {freshness.latestDataLabel ? `Dados até ${freshness.latestDataLabel}` : "Frescor dos dados: desconhecido"}
@@ -342,41 +339,52 @@ export function CockpitEvolutionSection({
         )}
       </div>
 
-      {series.length === 0 ? (
+      {series.length === 0 || !line ? (
         <p className="mt-3 text-sm text-overview-text-secondary">{emptyMessage}</p>
       ) : (
         <>
-          <div className="mt-3 flex gap-2 lg:hidden">
-            {(["left", "right"] as const).map((side) => {
-              const sideMetric = series.find((s) => s.id === (side === "left" ? leftId : rightId)) ?? series[0];
-              const isActive = mobileActiveSide === side;
-              return (
-                <button
-                  key={side}
-                  type="button"
-                  onClick={() => setMobileActiveSide(side)}
-                  aria-pressed={isActive}
-                  className={`min-h-9 flex-1 rounded-full border px-3 text-xs font-medium ${
-                    isActive
-                      ? "border-brand bg-brand/10 text-brand"
-                      : "border-overview-border text-overview-text-secondary hover:bg-overview-surface-hover"
-                  }`}
-                >
-                  {sideMetric?.label ?? (side === "left" ? "Gráfico 1" : "Gráfico 2")}
-                </button>
-              );
-            })}
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <MetricTotal metric={line} swatch="line" />
+            {bar && <MetricTotal metric={bar} swatch="bar" />}
           </div>
-          <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
-            <div className={mobileActiveSide === "left" ? "block" : "hidden lg:block"}>
-              <EvolutionChartSlot side="left" series={series} selectedId={leftId} onSelect={(id) => handleSelect("left", id)} />
-            </div>
-            <div className={mobileActiveSide === "right" ? "block" : "hidden lg:block"}>
-              <EvolutionChartSlot side="right" series={series} selectedId={rightId} onSelect={(id) => handleSelect("right", id)} />
-            </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <label className="flex min-w-0 flex-1 items-center gap-2 text-[11px] font-medium text-overview-text-secondary sm:flex-none">
+              Linha
+              <select aria-label="Métrica da linha" value={line.id} onChange={(event) => handleSelect("left", event.target.value)} className={`${SELECT_CLASS} sm:w-56`}>
+                {series.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex min-w-0 flex-1 items-center gap-2 text-[11px] font-medium text-overview-text-secondary sm:flex-none">
+              Barras
+              <select aria-label="Métrica das barras" value={bar?.id ?? ""} onChange={(event) => handleSelect("right", event.target.value)} className={`${SELECT_CLASS} sm:w-56`}>
+                <option value="">Nenhuma</option>
+                {series
+                  .filter((item) => item.id !== line.id)
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {canComparePrevious && (
+              <label className="flex shrink-0 items-center gap-1.5 text-[11px] text-overview-text-secondary sm:ml-auto">
+                <input type="checkbox" checked={showPrevious} onChange={(event) => setShowPrevious(event.target.checked)} className="h-3.5 w-3.5" />
+                Comparar com período anterior
+              </label>
+            )}
+          </div>
+
+          <div className="mt-3">
+            <CombinedEvolutionChart line={line} bar={bar} rows={rows} />
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 }

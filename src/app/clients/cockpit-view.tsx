@@ -12,6 +12,8 @@ import { CockpitAdAccountBalance } from "./cockpit-ad-account-balance";
 import { CockpitAdMetricCards } from "./cockpit-ad-metric-cards";
 import { CockpitAdExplorationSection } from "./cockpit-ad-exploration-section";
 import { CockpitChannelBreakdown } from "./cockpit-channel-breakdown";
+import { CockpitLinkCtrCard } from "./cockpit-link-ctr-card";
+import { CockpitRecentCommentsCard } from "./cockpit-recent-comments-card";
 import { DashboardMetricsCards } from "./dashboard-metrics-cards";
 import { DataFreshnessTimer } from "./data-freshness-timer";
 import { ClientAvatar } from "@/components/workspace/client-avatar";
@@ -47,6 +49,9 @@ function MetaGlyph() {
  * (`prevMonthHref`/`nextMonthHref`) já chegam prontos do modelo.
  */
 export function CockpitView({ model, today }: { model: CockpitViewModel; today: Date }) {
+  const [primaryGroup, ...secondaryGroups] = model.resultCards;
+  const linkCtrCard = model.adMetricCards.find((card) => card.id === "linkCtr") ?? null;
+
   return (
     <>
       {model.banners.length > 0 && (
@@ -165,48 +170,82 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
         )}
       </div>
 
-      {/* Etapa "Otimizacao mobile - Fase 1" (pedido explicito do usuario):
-          Investimento ocupa a largura toda, Resultado+Custo formam um par
-          lado a lado logo abaixo - ja a partir do menor celular (375px),
-          nunca so a partir de tablet. `grid-cols-2` e a base (mobile/
-          tablet); o desktop aprovado (3 colunas) fica intocado em `lg:`. */}
-      <div className="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
-        <div className="col-span-2 lg:col-span-1">
-          <CockpitBudgetCard
-            headline={model.budget.headline}
-            clientId={model.clientId}
-            monthParam={model.monthParam}
-            channels={model.budget.channels}
-            canEdit={model.budget.canEdit}
-            isGlobalFilterActive={model.isFilterActive}
-            isMonthAligned={model.periodResolved.isMonthAligned}
-            realMonthPlanned={model.budget.channels.reduce((sum, c) => sum + (c.planned ?? 0), 0)}
-          />
-        </div>
-        {model.resultCards.map(({ result, status, cost, sales }) => (
-          <Fragment key={`group-${result.resultType}-${result.channelsLabel ?? "all"}`}>
-            <CockpitResultCard view={result} status={status} />
-            <CockpitCostCard view={cost} />
-            {/* Etapa "Faturamento e ROAS nos cards principais" (pedido
-                explícito do usuário): só aparece pro grupo de objetivo
-                "vendas" — `sales` já vem `null` pra qualquer outro
-                objetivo (ver `cockpit-view-data.ts`). */}
-            {sales && (
-              <>
-                <CockpitRevenueCard view={sales} />
-                <CockpitRoasCard view={sales} />
-              </>
-            )}
-          </Fragment>
-        ))}
+      {/* Layout do protótipo KOFF (pedido do usuário, 08/12/2026: "as 4
+          metricas em cima / 1 grande grafico só mais completo / Ultimos
+          comentarios"). Topo: Investido, Resultado, Custo por resultado e um
+          4º cartão — ROAS pra cliente de vendas, CTR do link pros demais.
+          Celular: 2×2. Desktop: 4 lado a lado. */}
+      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        <CockpitBudgetCard
+          headline={model.budget.headline}
+          clientId={model.clientId}
+          monthParam={model.monthParam}
+          channels={model.budget.channels}
+          canEdit={model.budget.canEdit}
+          isGlobalFilterActive={model.isFilterActive}
+          isMonthAligned={model.periodResolved.isMonthAligned}
+          realMonthPlanned={model.budget.channels.reduce((sum, c) => sum + (c.planned ?? 0), 0)}
+        />
+        {primaryGroup && (
+          <>
+            <CockpitResultCard view={primaryGroup.result} status={primaryGroup.status} />
+            <CockpitCostCard view={primaryGroup.cost} />
+          </>
+        )}
+        {primaryGroup?.sales ? (
+          <CockpitRoasCard view={primaryGroup.sales} />
+        ) : (
+          model.showMetaSection && <CockpitLinkCtrCard card={linkCtrCard} />
+        )}
       </div>
 
       <div className="mt-3">
         <CockpitDiagnosticsCard insights={model.insights} />
       </div>
 
+      {/* O gráfico grande: um só, linha do resultado + barras do
+          investimento, com comparação ao período anterior. */}
+      <div className="mt-4">
+        <CockpitEvolutionSection
+          clientId={model.clientId}
+          series={model.evolution.series}
+          defaultLeftId={model.evolution.defaultLeftId}
+          defaultRightId={model.evolution.defaultRightId}
+          freshness={model.evolution.freshness}
+          emptyMessage={model.evolution.emptyMessage}
+        />
+      </div>
+
+      {/* Histórico de decisões vindo do ClickUp — só agência (`null` no
+          link compartilhado, decidido em `buildCockpitViewModel`). */}
+      {model.recentComments && (
+        <div className="mt-4">
+          <CockpitRecentCommentsCard result={model.recentComments} />
+        </div>
+      )}
+
+      {/* Indicadores secundários, abaixo do bloco principal: faturamento
+          (vendas), objetivos extras quando o cliente tem mais de um. */}
+      {(primaryGroup?.sales || secondaryGroups.length > 0) && (
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          {primaryGroup?.sales && <CockpitRevenueCard view={primaryGroup.sales} />}
+          {secondaryGroups.map(({ result, status, cost, sales }) => (
+            <Fragment key={`group-${result.resultType}-${result.channelsLabel ?? "all"}`}>
+              <CockpitResultCard view={result} status={status} />
+              <CockpitCostCard view={cost} />
+              {sales && (
+                <>
+                  <CockpitRevenueCard view={sales} />
+                  <CockpitRoasCard view={sales} />
+                </>
+              )}
+            </Fragment>
+          ))}
+        </div>
+      )}
+
       {model.channelBreakdownRows.length > 1 && (
-        <div className="mt-3">
+        <div className="mt-4">
           <CockpitChannelBreakdown rows={model.channelBreakdownRows} />
         </div>
       )}
@@ -237,22 +276,6 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
           </div>
         </div>
       )}
-
-      {/* ÁREA 2 — EVOLUÇÃO DA PERFORMANCE: módulo único (SVG artesanal +
-          Recharts consolidados em `cockpit-evolution-section.tsx`),
-          seletor de métrica cobre tanto os objetivos (Resultado/Custo/
-          Investimento, por dia) quanto as métricas Meta Ads (impressões,
-          CTR, CPM, ROAS...). */}
-      <div className="mt-8">
-        <CockpitEvolutionSection
-          clientId={model.clientId}
-          series={model.evolution.series}
-          defaultLeftId={model.evolution.defaultLeftId}
-          defaultRightId={model.evolution.defaultRightId}
-          freshness={model.evolution.freshness}
-          emptyMessage={model.evolution.emptyMessage}
-        />
-      </div>
 
       {/* ÁREA 3 — CAMPANHAS, CONJUNTOS E ANÚNCIOS: seção ampla e
           prioritária (pedido explícito do usuário), drill-down completo na
