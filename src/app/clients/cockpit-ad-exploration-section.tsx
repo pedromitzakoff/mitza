@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, ChevronsUpDown, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, ChevronUp, ChevronsUpDown, ExternalLink, SlidersHorizontal } from "lucide-react";
 import { buildAdSetSummaries, type AdSetDailyMetricRow } from "@/lib/ad-set-analytics";
 import { buildCreativeSummaries, type AdCreativeDailyMetricRow } from "@/lib/creative-analytics";
 import { matchesNameFilter, type NameFilterMode } from "@/lib/performance-report/report-filter-recompute";
@@ -17,7 +17,6 @@ import {
   type ExplorationColumnId,
   type ExplorationRow,
 } from "@/lib/meta-ads-dashboard/exploration-data";
-import { AdCardGrid } from "./ad-card-grid";
 import { updateExplorationColumnsAction } from "./exploration-columns-actions";
 
 /**
@@ -109,6 +108,39 @@ function SortIcon({ active, direction }: { active: boolean; direction: "asc" | "
   );
 }
 
+/** Só aceita http(s) — o link vem da Meta ou da planilha do cliente, nunca
+ * renderizar `javascript:` ou outro esquema. */
+function safePermalink(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Pedido do usuário: Anúncios em lista "com link pra ver o anúncio no insta
+ * mesmo". Mostra "Instagram" quando o link é de lá e "Facebook" no fallback
+ * (anúncio sem post no Instagram). */
+function AdPermalink({ url }: { url: string | null | undefined }) {
+  const href = safePermalink(url);
+  if (!href) return null;
+  const isInstagram = /(^|\.)instagram\.com$/i.test(new URL(href).hostname);
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(event) => event.stopPropagation()}
+      className="mitza-pressable inline-flex shrink-0 items-center gap-1 rounded-md border border-overview-border px-2 py-0.5 text-xs font-medium text-overview-text-secondary hover:bg-overview-surface-hover hover:text-overview-text-primary"
+    >
+      {isInstagram ? "Ver no Instagram" : "Ver no Facebook"}
+      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+    </a>
+  );
+}
+
 function ExplorationTable({
   rows,
   columns,
@@ -189,7 +221,14 @@ function ExplorationTable({
                   key={col.id}
                   className={`whitespace-nowrap px-3.5 py-2.5 tabular-nums text-overview-text-primary ${col.align === "right" ? "text-right" : "text-left font-medium"}`}
                 >
-                  {formatExplorationCell(col.id, row)}
+                  {col.id === "name" && row.permalinkUrl !== undefined ? (
+                    <span className="flex items-center gap-2">
+                      <span>{formatExplorationCell(col.id, row)}</span>
+                      <AdPermalink url={row.permalinkUrl} />
+                    </span>
+                  ) : (
+                    formatExplorationCell(col.id, row)
+                  )}
                   {col.id === "name" && showCampaignNames && row.campaignNames && row.campaignNames.length > 0 && (
                     <span className="mt-0.5 block truncate text-xs font-normal normal-case text-overview-text-muted">
                       {row.campaignNames.join(" · ")}
@@ -307,7 +346,10 @@ function ExplorationCardList({
             onClick={onRowClick ? () => onRowClick(row) : undefined}
             className={`rounded-lg border border-overview-border bg-overview-surface p-3 ${onRowClick ? "mitza-pressable cursor-pointer hover:bg-overview-surface-hover" : ""}`}
           >
-            <p className="truncate text-sm font-medium text-overview-text-primary">{row.name}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="truncate text-sm font-medium text-overview-text-primary">{row.name}</p>
+              <AdPermalink url={row.permalinkUrl} />
+            </div>
             {showCampaignNames && row.campaignNames && row.campaignNames.length > 0 && (
               <p className="truncate text-xs text-overview-text-muted">{row.campaignNames.join(" · ")}</p>
             )}
@@ -542,6 +584,18 @@ export function CockpitAdExplorationSection({
   const activeRows = level === "campaigns" ? campaigns : level === "adsets" ? adSetRows : adRows;
   const filteredRows = activeRows.filter((row) => matchesNameFilter(row.name, searchMode, normalizedSearch));
   const isScopedByCampaign = selectedCampaign !== null && level !== "campaigns";
+  const emptyMessage =
+    normalizedSearch !== ""
+      ? "Nenhum resultado para esse filtro."
+      : level === "campaigns"
+        ? "Nenhuma campanha com investimento neste período."
+        : level === "adsets"
+          ? isScopedByCampaign
+            ? "Nenhum conjunto de anúncios encontrado para esta campanha no período."
+            : "Nenhum conjunto de anúncios encontrado no período."
+          : isScopedByCampaign
+            ? "Nenhum anúncio encontrado para esta campanha no período."
+            : "Nenhum anúncio encontrado no período.";
 
   return (
     <div>
@@ -596,31 +650,16 @@ export function CockpitAdExplorationSection({
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <SearchInput value={searchText} mode={searchMode} onValueChange={setSearchText} onModeChange={setSearchMode} />
-        {/* Pedido do usuário ("deixar mais bonito... visualizar de formas
-            diferentes"): Anúncios vira grade de cards, sem conceito de
-            "colunas" pra escolher — o seletor some só nesse nível. */}
-        {level !== "ads" && (
-          <div className="relative ml-auto">
-            <ColumnPicker columns={columns} visibleColumnIds={visibleColumnIds} onToggle={toggleColumn} />
-          </div>
-        )}
+        {/* Pedido do usuário: Anúncios voltou a ser lista (mesma tabela de
+            Campanhas/Conjuntos, com seletor de colunas), com link pro post
+            do anúncio no Instagram ao lado do nome — sem grade de cards. */}
+        <div className="relative ml-auto">
+          <ColumnPicker columns={columns} visibleColumnIds={visibleColumnIds} onToggle={toggleColumn} />
+        </div>
       </div>
 
       <div className="mt-3">
-        {level === "ads" ? (
-          <AdCardGrid
-            rows={filteredRows}
-            showCampaignNames={!isScopedByCampaign}
-            emptyMessage={
-              normalizedSearch !== ""
-                ? "Nenhum resultado para esse filtro."
-                : isScopedByCampaign
-                  ? "Nenhum anúncio encontrado para esta campanha no período."
-                  : "Nenhum anúncio encontrado no período."
-            }
-          />
-        ) : (
-          <>
+        <>
             <div className="hidden lg:block">
               <ExplorationTable
                 rows={filteredRows}
@@ -630,15 +669,7 @@ export function CockpitAdExplorationSection({
                 onSortChange={handleSortChange}
                 onRowClick={level === "campaigns" ? handleSelectCampaign : undefined}
                 showCampaignNames={level !== "campaigns" && !isScopedByCampaign}
-                emptyMessage={
-                  normalizedSearch !== ""
-                    ? "Nenhum resultado para esse filtro."
-                    : level === "campaigns"
-                      ? "Nenhuma campanha com investimento neste período."
-                      : isScopedByCampaign
-                        ? "Nenhum conjunto de anúncios encontrado para esta campanha no período."
-                        : "Nenhum conjunto de anúncios encontrado no período."
-                }
+                emptyMessage={emptyMessage}
               />
             </div>
             <div className="lg:hidden">
@@ -650,19 +681,10 @@ export function CockpitAdExplorationSection({
                 onSortChange={handleSortChange}
                 onRowClick={level === "campaigns" ? handleSelectCampaign : undefined}
                 showCampaignNames={level !== "campaigns" && !isScopedByCampaign}
-                emptyMessage={
-                  normalizedSearch !== ""
-                    ? "Nenhum resultado para esse filtro."
-                    : level === "campaigns"
-                      ? "Nenhuma campanha com investimento neste período."
-                      : isScopedByCampaign
-                        ? "Nenhum conjunto de anúncios encontrado para esta campanha no período."
-                        : "Nenhum conjunto de anúncios encontrado no período."
-                }
+                emptyMessage={emptyMessage}
               />
             </div>
-          </>
-        )}
+        </>
       </div>
 
       {level === "campaigns" && campaigns.length > 0 && (

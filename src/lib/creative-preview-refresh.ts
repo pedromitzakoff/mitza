@@ -63,8 +63,10 @@ export async function refreshCreativePreviews(clientId: string, accountId: strin
     // encontrado vence (mesma convenção de "primeiro valor real resolve",
     // nunca um segundo critério de desempate inventado).
     const urlByName = new Map<string, string>();
+    const permalinkByName = new Map<string, string>();
     for (const row of rows) {
       if (row.thumbnailUrl && !urlByName.has(row.adName)) urlByName.set(row.adName, row.thumbnailUrl);
+      if (row.permalinkUrl && !permalinkByName.has(row.adName)) permalinkByName.set(row.adName, row.permalinkUrl);
     }
 
     for (const [creativeName, thumbnailUrl] of urlByName) {
@@ -74,6 +76,20 @@ export async function refreshCreativePreviews(clientId: string, accountId: strin
         .eq("client_id", clientId)
         .eq("creative_name", creativeName);
       if (error) console.error(`[refreshCreativePreviews] falha ao gravar preview de "${creativeName}" (cliente ${clientId}):`, error);
+    }
+
+    // Link do post publicado (Instagram, ou Facebook como fallback) — mesma
+    // coluna que a importação por planilha já preenche
+    // (`creative_permalink_url`). Só grava onde ainda está vazio: nunca
+    // sobrescreve um link que veio da planilha do cliente.
+    for (const [creativeName, permalinkUrl] of permalinkByName) {
+      const { error } = await admin
+        .from("ad_creative_daily_metrics")
+        .update({ creative_permalink_url: permalinkUrl })
+        .eq("client_id", clientId)
+        .eq("creative_name", creativeName)
+        .is("creative_permalink_url", null);
+      if (error) console.error(`[refreshCreativePreviews] falha ao gravar link de "${creativeName}" (cliente ${clientId}):`, error);
     }
   } catch (err) {
     console.error(`[refreshCreativePreviews] falha ao buscar previews na Meta (cliente ${clientId}, conta ${accountId}):`, err);

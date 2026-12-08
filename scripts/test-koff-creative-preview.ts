@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isCreativePreviewRefreshStale, CREATIVE_PREVIEW_REFRESH_TTL_MS } from "../src/lib/creative-preview-refresh";
-import { fetchMetaApiAdCreativePreviews } from "../src/lib/meta-api-fetch";
+import { fetchMetaApiAdCreativePreviews, resolveCreativePermalink } from "../src/lib/meta-api-fetch";
 
 let passed = 0;
 function ok(name: string, condition: boolean) {
@@ -232,8 +232,23 @@ console.log("\nG4 — achado real de produção: qualidade ruim — image_url (o
   );
 
   ok(
-    "sem image_url, o anúncio simplesmente não entra (nunca um preview de baixa qualidade)",
-    /if \(row\.creative\?\.image_url\) rows\.push/.test(fnSrc),
+    "sem image_url, o preview fica null (nunca um preview de baixa qualidade) — o anúncio só entra pelo link do post",
+    /const thumbnailUrl = row\.creative\?\.image_url \?\? null;/.test(fnSrc) && /if \(thumbnailUrl \|\| permalinkUrl\) rows\.push/.test(fnSrc),
+  );
+}
+
+console.log("\nG5 — link do anúncio publicado (Instagram primeiro, Facebook como fallback)\n");
+{
+  ok(
+    "instagram_permalink_url vence",
+    resolveCreativePermalink({ instagram_permalink_url: "https://www.instagram.com/p/abc/", effective_object_story_id: "1_2" }) === "https://www.instagram.com/p/abc/",
+  );
+  ok("sem Instagram, usa o post do Facebook", resolveCreativePermalink({ effective_object_story_id: "123_456" }) === "https://www.facebook.com/123_456");
+  ok("story id fora do formato não vira link", resolveCreativePermalink({ effective_object_story_id: "abc" }) === null);
+  ok("sem nada, null", resolveCreativePermalink(undefined) === null);
+  ok(
+    "o refresh grava o link só onde ainda está vazio (nunca sobrescreve o da planilha)",
+    loadSource("src", "lib", "creative-preview-refresh.ts").includes('.is("creative_permalink_url", null)'),
   );
 }
 

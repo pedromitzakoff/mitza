@@ -61,6 +61,9 @@ export interface ExplorationRow {
   /** Só criativos — `undefined` pra campanhas/conjuntos (nunca `null`
    * fabricado pra um nível que nem tem esse conceito). */
   previewImageUrl?: string | null;
+  /** Só criativos — link do post publicado (Instagram, ou Facebook como
+   * fallback), vem de `CreativeSummary.permalinkUrl`. */
+  permalinkUrl?: string | null;
   /** Campanhas onde este conjunto/anúncio aparece — vem de
    * `AdSetSummary.campaignNames`/`CreativeSummary.campaignNames` (já
    * calculado, nunca um cálculo novo). `undefined` pra campanhas (não se
@@ -140,6 +143,7 @@ export function creativeSummaryToRow(summary: CreativeSummary): ExplorationRow {
     resultType: summary.resultType,
     resultByGoal: buildResultByGoal(summary.resultType, summary.totalResultCount, summary.cpa),
     previewImageUrl: summary.previewImageUrl,
+    permalinkUrl: summary.permalinkUrl,
     campaignNames: summary.campaignNames,
   };
 }

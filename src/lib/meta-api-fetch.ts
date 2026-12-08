@@ -416,11 +416,25 @@ export async function fetchMetaApiAccountBalance(accountId: string): Promise<Met
 export interface MetaApiCreativePreviewRow {
   adName: string;
   thumbnailUrl: string | null;
+  /** Link pra ver o anúncio publicado: `instagram_permalink_url` do
+   * criativo (post no Instagram) e, sem ele, o post do Facebook via
+   * `effective_object_story_id` ("{pageId}_{postId}"). `null` quando a Meta
+   * não devolve nenhum dos dois (ex.: anúncio só de Audience Network). */
+  permalinkUrl: string | null;
 }
 
 interface MetaAdsCreativeRawRow {
   name?: string;
-  creative?: { thumbnail_url?: string; image_url?: string };
+  creative?: { thumbnail_url?: string; image_url?: string; instagram_permalink_url?: string; effective_object_story_id?: string };
+}
+
+/** Núcleo puro — Instagram primeiro (pedido do usuário: "link pra ver o
+ * anúncio no insta"), post do Facebook como fallback. */
+export function resolveCreativePermalink(creative: MetaAdsCreativeRawRow["creative"]): string | null {
+  if (creative?.instagram_permalink_url) return creative.instagram_permalink_url;
+  const storyId = creative?.effective_object_story_id;
+  if (storyId && /^\d+_\d+$/.test(storyId)) return `https://www.facebook.com/${storyId}`;
+  return null;
 }
 
 interface MetaAdsCreativeResponse {
@@ -447,7 +461,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-const CREATIVE_PREVIEW_FIELDS = "name,creative{thumbnail_url,image_url}";
+const CREATIVE_PREVIEW_FIELDS = "name,creative{thumbnail_url,image_url,instagram_permalink_url,effective_object_story_id}";
 // 500 (o valor usado em `fetchMetaApiInsightsForAccount`) é grande demais
 // aqui — `creative{...}` é uma expansão de edge aninhada, bem mais "pesada"
 // por linha do que métricas simples, e a Graph API rejeita a chamada
@@ -550,7 +564,11 @@ export async function fetchMetaApiAdCreativePreviews(accountId: string): Promise
       // nunca mostrar a miniatura pequena (`thumbnail_url`) como segunda
       // opção. Sem `image_url`, o anúncio fica sem preview (fallback do
       // ícone) em vez de mostrar algo de baixa qualidade.
-      if (row.creative?.image_url) rows.push({ adName: row.name, thumbnailUrl: row.creative.image_url });
+      // O link do post entra mesmo sem `image_url` (ex.: vídeo sem imagem
+      // original) — a lista de Anúncios mostra o link independente do preview.
+      const permalinkUrl = resolveCreativePermalink(row.creative);
+      const thumbnailUrl = row.creative?.image_url ?? null;
+      if (thumbnailUrl || permalinkUrl) rows.push({ adName: row.name, thumbnailUrl, permalinkUrl });
     }
     nextUrl = json.paging?.next;
   }
