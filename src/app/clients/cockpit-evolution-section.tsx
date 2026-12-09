@@ -260,7 +260,7 @@ function CombinedEvolutionChart({
           {/* Custo tem eixo próprio e escondido: na mesma escala do
               investimento diário ele ficaria achatado no chão. O valor
               exato aparece no tooltip e no total acima. */}
-          {cost && <YAxis yAxisId="cost" hide domain={[0, "auto"]} />}
+          {cost && <YAxis yAxisId="cost" hide orientation="right" width={0} domain={[0, "auto"]} />}
           <Tooltip content={(props) => <EvolutionTooltip {...props} line={line} bar={bar} cost={cost} />} trigger="hover" cursor={{ fill: "var(--overview-border)", opacity: 0.35 }} />
           {bar && <Bar yAxisId="bar" dataKey="barValue" fill="var(--brand)" fillOpacity={0.18} radius={[3, 3, 0, 0]} maxBarSize={28} isAnimationActive={false} />}
           {hasPrevious && (
