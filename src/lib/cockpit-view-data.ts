@@ -197,6 +197,8 @@ export interface CockpitViewModel {
     series: EvolutionSeriesOption[];
     defaultLeftId: string;
     defaultRightId: string;
+    /** 3ª série (custo por resultado do objetivo); "" quando não existe. */
+    defaultCostId: string;
     freshness: { latestDataLabel: string | null; latestSyncLabel: string | null };
     emptyMessage: string;
   };
@@ -930,6 +932,16 @@ export async function buildCockpitViewModel(
     mergedEvolutionSeries,
     cockpitFilter.isActive ? ["results"] : primaryResultType ? [`goal:${primaryResultType}:result`, "results"] : ["results"],
   );
+  // Pedido do usuário (08/12/2026): "investimento x resultado x cpa,
+  // dependendo de qual for o objetivo" — 3ª série do gráfico = custo por
+  // resultado do objetivo principal. Sem série de custo, fica vazia ("")
+  // em vez de cair na primeira série qualquer.
+  const costPreferredIds = cockpitFilter.isActive
+    ? ["costPerResult"]
+    : primaryResultType
+      ? [`goal:${primaryResultType}:cost`, "costPerResult"]
+      : ["costPerResult"];
+  const defaultEvolutionCostId = costPreferredIds.find((id) => mergedEvolutionSeries.some((s) => s.id === id)) ?? "";
   const defaultEvolutionRightId = resolveDefaultEvolutionSeriesId(
     mergedEvolutionSeries,
     cockpitFilter.isActive ? ["investment"] : primaryResultType ? [`goal:${primaryResultType}:investment`, "investment"] : ["investment"],
@@ -1007,6 +1019,7 @@ export async function buildCockpitViewModel(
       series: mergedEvolutionSeries,
       defaultLeftId: defaultEvolutionLeftId,
       defaultRightId: defaultEvolutionRightId,
+      defaultCostId: defaultEvolutionCostId,
       freshness: evolutionFreshness,
       emptyMessage: evolutionEmptyMessage,
     },

@@ -66,7 +66,7 @@ export function formatSignedPercent(fraction: number): string {
   return `${sign}${formatPercent(Math.abs(fraction) * 100)}`;
 }
 
-export type ChartRow = { date: string; value: number | null; previousValue?: number | null; barValue?: number | null };
+export type ChartRow = { date: string; value: number | null; previousValue?: number | null; barValue?: number | null; costValue?: number | null };
 
 /** Monta as linhas do gráfico — período atual sempre; período anterior
  * (quando existe e o toggle está ligado) entra alinhado por ÍNDICE/posição,
@@ -101,7 +101,8 @@ export function trimTrailingEmptyRows(rows: ChartRow[]): ChartRow[] {
 const SELECT_CLASS = "min-h-9 w-full rounded-lg border border-overview-border bg-overview-surface px-2 text-xs text-overview-text-primary";
 const STORAGE_KEY_PREFIX = "mitza:cockpit:evolution:";
 
-type Side = "left" | "right";
+/** "left" = linha principal, "right" = barras, "cost" = linha de custo. */
+type Side = "left" | "right" | "cost";
 
 function loadStoredMetricId(clientId: string, side: Side): string | null {
   try {
@@ -119,12 +120,12 @@ function saveStoredMetricId(clientId: string, side: Side, id: string) {
   }
 }
 
-/** Acrescenta a série das barras às linhas, casando pela data (as duas
- * séries vêm do mesmo período consultado). */
-function attachBarValues(rows: ChartRow[], bar: EvolutionSeriesOption | undefined): ChartRow[] {
-  if (!bar) return rows;
-  const byDate = new Map(bar.current.map((point) => [point.date, point.value]));
-  return rows.map((row) => ({ ...row, barValue: byDate.get(row.date) ?? null }));
+/** Acrescenta uma série extra (barras ou custo) às linhas, casando pela
+ * data (todas vêm do mesmo período consultado). */
+function attachSeriesValues(rows: ChartRow[], extra: EvolutionSeriesOption | undefined, key: "barValue" | "costValue"): ChartRow[] {
+  if (!extra) return rows;
+  const byDate = new Map(extra.current.map((point) => [point.date, point.value]));
+  return rows.map((row) => ({ ...row, [key]: byDate.get(row.date) ?? null }));
 }
 
 /** Mesmo corte de `trimTrailingEmptyRows`, considerando linha OU barra:
@@ -132,7 +133,7 @@ function attachBarValues(rows: ChartRow[], bar: EvolutionSeriesOption | undefine
 function trimTrailingEmptyCombinedRows(rows: ChartRow[]): ChartRow[] {
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i];
-    if (row.value !== null || (row.barValue !== undefined && row.barValue !== null)) return rows.slice(0, i + 1);
+    if (row.value !== null || (row.barValue ?? null) !== null || (row.costValue ?? null) !== null) return rows.slice(0, i + 1);
   }
   return rows;
 }
@@ -143,9 +144,10 @@ interface EvolutionTooltipProps {
   payload?: readonly { payload?: ChartRow }[];
   line: EvolutionSeriesOption;
   bar: EvolutionSeriesOption | undefined;
+  cost: EvolutionSeriesOption | undefined;
 }
 
-function EvolutionTooltip({ active, payload, label, line, bar }: EvolutionTooltipProps) {
+function EvolutionTooltip({ active, payload, label, line, bar, cost }: EvolutionTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   const row = payload[0]?.payload;
   if (!row) return null;
@@ -170,16 +172,28 @@ function EvolutionTooltip({ active, payload, label, line, bar }: EvolutionToolti
           {bar.label}: {row.barValue !== undefined && row.barValue !== null ? formatMetricValue(bar.unit, row.barValue) : "—"}
         </p>
       )}
+      {cost && (
+        <p className="mt-1 flex items-center gap-1.5 tabular-nums">
+          <span className="h-0.5 w-3 shrink-0 rounded bg-foreground" aria-hidden="true" />
+          {cost.label}: {row.costValue !== undefined && row.costValue !== null ? formatMetricValue(cost.unit, row.costValue) : "—"}
+        </p>
+      )}
     </div>
   );
 }
 
-function MetricTotal({ metric, swatch }: { metric: EvolutionSeriesOption; swatch: "line" | "bar" }) {
+const SWATCH_CLASS = {
+  line: "h-0.5 w-3.5 shrink-0 rounded bg-brand",
+  bar: "h-3 w-3.5 shrink-0 rounded-sm bg-brand/25",
+  cost: "h-0.5 w-3.5 shrink-0 rounded bg-foreground",
+} as const;
+
+function MetricTotal({ metric, swatch }: { metric: EvolutionSeriesOption; swatch: keyof typeof SWATCH_CLASS }) {
   const variation = computeVariationFraction(metric.total, metric.previousTotal);
   return (
     <div className="min-w-0">
       <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-overview-text-secondary">
-        <span className={swatch === "line" ? "h-0.5 w-3.5 shrink-0 rounded bg-brand" : "h-3 w-3.5 shrink-0 rounded-sm bg-brand/25"} aria-hidden="true" />
+        <span className={SWATCH_CLASS[swatch]} aria-hidden="true" />
         <span className="truncate">{metric.label}</span>
       </p>
       <div className="mt-0.5 flex items-baseline gap-2">
@@ -196,7 +210,17 @@ function MetricTotal({ metric, swatch }: { metric: EvolutionSeriesOption; swatch
   );
 }
 
-function CombinedEvolutionChart({ line, bar, rows }: { line: EvolutionSeriesOption; bar: EvolutionSeriesOption | undefined; rows: ChartRow[] }) {
+function CombinedEvolutionChart({
+  line,
+  bar,
+  cost,
+  rows,
+}: {
+  line: EvolutionSeriesOption;
+  bar: EvolutionSeriesOption | undefined;
+  cost: EvolutionSeriesOption | undefined;
+  rows: ChartRow[];
+}) {
   const hasPrevious = rows.some((r) => r.previousValue !== undefined);
 
   return (
@@ -233,7 +257,11 @@ function CombinedEvolutionChart({ line, bar, rows }: { line: EvolutionSeriesOpti
               width={72}
             />
           )}
-          <Tooltip content={(props) => <EvolutionTooltip {...props} line={line} bar={bar} />} trigger="hover" cursor={{ fill: "var(--overview-border)", opacity: 0.35 }} />
+          {/* Custo tem eixo próprio e escondido: na mesma escala do
+              investimento diário ele ficaria achatado no chão. O valor
+              exato aparece no tooltip e no total acima. */}
+          {cost && <YAxis yAxisId="cost" hide domain={[0, "auto"]} />}
+          <Tooltip content={(props) => <EvolutionTooltip {...props} line={line} bar={bar} cost={cost} />} trigger="hover" cursor={{ fill: "var(--overview-border)", opacity: 0.35 }} />
           {bar && <Bar yAxisId="bar" dataKey="barValue" fill="var(--brand)" fillOpacity={0.18} radius={[3, 3, 0, 0]} maxBarSize={28} isAnimationActive={false} />}
           {hasPrevious && (
             <Line
@@ -244,6 +272,19 @@ function CombinedEvolutionChart({ line, bar, rows }: { line: EvolutionSeriesOpti
               strokeWidth={1.5}
               strokeDasharray="4 3"
               dot={false}
+              connectNulls={false}
+              isAnimationActive={false}
+            />
+          )}
+          {cost && (
+            <Line
+              yAxisId="cost"
+              type="monotone"
+              dataKey="costValue"
+              stroke="var(--foreground)"
+              strokeWidth={2}
+              dot={{ r: 2, strokeWidth: 0, fill: "var(--foreground)" }}
+              activeDot={{ r: 4 }}
               connectNulls={false}
               isAnimationActive={false}
             />
@@ -279,6 +320,7 @@ export function CockpitEvolutionSection({
   series,
   defaultLeftId,
   defaultRightId,
+  defaultCostId,
   freshness,
   emptyMessage,
 }: {
@@ -290,12 +332,15 @@ export function CockpitEvolutionSection({
    * nunca decide sozinho qual id "parece" ser resultado/investimento. */
   defaultLeftId: string;
   defaultRightId: string;
+  /** 3ª série — custo por resultado do objetivo ("" = nenhuma). */
+  defaultCostId: string;
   freshness?: CockpitEvolutionFreshnessView | null;
   /** Mostrado só quando `series` está vazia. */
   emptyMessage: string;
 }) {
   const [leftId, setLeftId] = useState(defaultLeftId);
   const [rightId, setRightId] = useState(defaultRightId);
+  const [costId, setCostId] = useState(defaultCostId);
   const [showPrevious, setShowPrevious] = useState(false);
 
   // Mesmo cuidado de hidratação de sempre (CockpitAdMetricCards): a
@@ -309,14 +354,17 @@ export function CockpitEvolutionSection({
       setLeftId(storedLeft && series.some((s) => s.id === storedLeft) ? storedLeft : defaultLeftId);
       // "" = o usuário escolheu "Nenhuma" nas barras — respeitado.
       setRightId(storedRight === "" || (storedRight && series.some((s) => s.id === storedRight)) ? storedRight : defaultRightId);
+      const storedCost = loadStoredMetricId(clientId, "cost");
+      setCostId(storedCost === "" || (storedCost && series.some((s) => s.id === storedCost)) ? storedCost : defaultCostId);
     }
     applyStoredSelection();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clientId, defaultLeftId, defaultRightId, availableIds]);
+  }, [clientId, defaultLeftId, defaultRightId, defaultCostId, availableIds]);
 
   function handleSelect(side: Side, id: string) {
     if (side === "left") setLeftId(id);
-    else setRightId(id);
+    else if (side === "right") setRightId(id);
+    else setCostId(id);
     saveStoredMetricId(clientId, side, id);
   }
 
@@ -324,9 +372,13 @@ export function CockpitEvolutionSection({
   const barCandidate = series.find((s) => s.id === rightId);
   // Mesma métrica nos dois = só a linha (barras repetiriam o mesmo dado).
   const bar = barCandidate && barCandidate.id !== line?.id ? barCandidate : undefined;
+  const costCandidate = series.find((s) => s.id === costId);
+  const cost = costCandidate && costCandidate.id !== line?.id && costCandidate.id !== bar?.id ? costCandidate : undefined;
   const canComparePrevious = Boolean(line?.previous && line.previous.length > 0);
   const rows = line
-    ? trimTrailingEmptyCombinedRows(attachBarValues(buildRows(line.current, line.previous, showPrevious && canComparePrevious), bar))
+    ? trimTrailingEmptyCombinedRows(
+        attachSeriesValues(attachSeriesValues(buildRows(line.current, line.previous, showPrevious && canComparePrevious), bar, "barValue"), cost, "costValue"),
+      )
     : [];
 
   return (
@@ -345,15 +397,16 @@ export function CockpitEvolutionSection({
         <p className="mt-3 text-sm text-overview-text-secondary">{emptyMessage}</p>
       ) : (
         <>
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <MetricTotal metric={line} swatch="line" />
             {bar && <MetricTotal metric={bar} swatch="bar" />}
+            {cost && <MetricTotal metric={cost} swatch="cost" />}
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <label className="flex min-w-0 flex-1 items-center gap-2 text-[11px] font-medium text-overview-text-secondary sm:flex-none">
               Linha
-              <select aria-label="Métrica da linha" value={line.id} onChange={(event) => handleSelect("left", event.target.value)} className={`${SELECT_CLASS} sm:w-56`}>
+              <select aria-label="Métrica da linha" value={line.id} onChange={(event) => handleSelect("left", event.target.value)} className={`${SELECT_CLASS} lg:w-48`}>
                 {series.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.label}
@@ -363,10 +416,23 @@ export function CockpitEvolutionSection({
             </label>
             <label className="flex min-w-0 flex-1 items-center gap-2 text-[11px] font-medium text-overview-text-secondary sm:flex-none">
               Barras
-              <select aria-label="Métrica das barras" value={bar?.id ?? ""} onChange={(event) => handleSelect("right", event.target.value)} className={`${SELECT_CLASS} sm:w-56`}>
+              <select aria-label="Métrica das barras" value={bar?.id ?? ""} onChange={(event) => handleSelect("right", event.target.value)} className={`${SELECT_CLASS} lg:w-48`}>
                 <option value="">Nenhuma</option>
                 {series
                   .filter((item) => item.id !== line.id)
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="flex min-w-0 flex-1 items-center gap-2 text-[11px] font-medium text-overview-text-secondary sm:flex-none">
+              Linha 2
+              <select aria-label="Métrica da segunda linha" value={cost?.id ?? ""} onChange={(event) => handleSelect("cost", event.target.value)} className={`${SELECT_CLASS} lg:w-48`}>
+                <option value="">Nenhuma</option>
+                {series
+                  .filter((item) => item.id !== line.id && item.id !== bar?.id)
                   .map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.label}
@@ -383,7 +449,7 @@ export function CockpitEvolutionSection({
           </div>
 
           <div className="mt-3">
-            <CombinedEvolutionChart line={line} bar={bar} rows={rows} />
+            <CombinedEvolutionChart line={line} bar={bar} cost={cost} rows={rows} />
           </div>
         </>
       )}

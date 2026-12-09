@@ -201,14 +201,16 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
         <CockpitDiagnosticsCard insights={model.insights} />
       </div>
 
-      {/* O gráfico grande: um só, linha do resultado + barras do
-          investimento, com comparação ao período anterior. */}
+      {/* O gráfico grande: um só — resultado (linha azul), investimento
+          (barras) e custo por resultado do objetivo (linha escura), com
+          comparação ao período anterior. */}
       <div className="mt-4">
         <CockpitEvolutionSection
           clientId={model.clientId}
           series={model.evolution.series}
           defaultLeftId={model.evolution.defaultLeftId}
           defaultRightId={model.evolution.defaultRightId}
+          defaultCostId={model.evolution.defaultCostId}
           freshness={model.evolution.freshness}
           emptyMessage={model.evolution.emptyMessage}
         />
