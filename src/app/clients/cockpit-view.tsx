@@ -197,27 +197,10 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
         )}
       </div>
 
-      <div className="mt-3">
-        <CockpitDiagnosticsCard insights={model.insights} />
-      </div>
-
-      {/* O gráfico grande: um só — resultado (linha azul), investimento
-          (barras) e custo por resultado do objetivo (linha escura), com
-          comparação ao período anterior. */}
-      <div className="mt-4">
-        <CockpitEvolutionSection
-          clientId={model.clientId}
-          series={model.evolution.series}
-          defaultLeftId={model.evolution.defaultLeftId}
-          defaultRightId={model.evolution.defaultRightId}
-          defaultCostId={model.evolution.defaultCostId}
-          freshness={model.evolution.freshness}
-          emptyMessage={model.evolution.emptyMessage}
-        />
-      </div>
-
-      {/* Indicadores secundários, abaixo do bloco principal: faturamento
-          (vendas), objetivos extras quando o cliente tem mais de um. */}
+      {/* Pedido do usuário (10/12/2026): todos os indicadores juntos, logo
+          abaixo dos 4 cartões grandes e antes do gráfico. Primeiro os
+          secundários (faturamento, objetivos extras), depois os cartões
+          menores da Meta e as métricas configuradas. */}
       {(primaryGroup?.sales || secondaryGroups.length > 0) && (
         <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
           {primaryGroup?.sales && <CockpitRevenueCard view={primaryGroup.sales} />}
@@ -233,12 +216,6 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
               )}
             </Fragment>
           ))}
-        </div>
-      )}
-
-      {model.channelBreakdownRows.length > 1 && (
-        <div className="mt-4">
-          <CockpitChannelBreakdown rows={model.channelBreakdownRows} />
         </div>
       )}
 
@@ -266,6 +243,31 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
           <div className="mt-2">
             <DashboardMetricsCards views={model.dashboardMetricViews} />
           </div>
+        </div>
+      )}
+
+      <div className="mt-4">
+        <CockpitDiagnosticsCard insights={model.insights} />
+      </div>
+
+      {/* O gráfico grande: um só — resultado (linha azul), investimento
+          (barras) e custo por resultado do objetivo (linha escura), com
+          comparação ao período anterior. */}
+      <div className="mt-4">
+        <CockpitEvolutionSection
+          clientId={model.clientId}
+          series={model.evolution.series}
+          defaultLeftId={model.evolution.defaultLeftId}
+          defaultRightId={model.evolution.defaultRightId}
+          defaultCostId={model.evolution.defaultCostId}
+          freshness={model.evolution.freshness}
+          emptyMessage={model.evolution.emptyMessage}
+        />
+      </div>
+
+      {model.channelBreakdownRows.length > 1 && (
+        <div className="mt-4">
+          <CockpitChannelBreakdown rows={model.channelBreakdownRows} />
         </div>
       )}
 
