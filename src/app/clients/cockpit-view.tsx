@@ -5,7 +5,7 @@ import { VisaoGeralChannelSwitch } from "./visao-geral-channel-switch";
 import { PeriodRangePicker } from "./period-range-picker";
 import { CockpitBudgetCard, CockpitRevenueCard, CockpitRoasCard } from "./cockpit-meta-ritmo-section";
 import { CockpitResultCard, CockpitCostCard } from "./cockpit-goal-card";
-import { CockpitDiagnosticsCard } from "./cockpit-diagnostics-card";
+import { splitCockpitNotices } from "./cockpit-card-notice";
 import { CockpitEvolutionSection } from "./cockpit-evolution-section";
 import { CockpitGlobalFilterBar } from "./cockpit-global-filter-bar";
 import { CockpitAdAccountBalance } from "./cockpit-ad-account-balance";
@@ -50,6 +50,7 @@ function MetaGlyph() {
 export function CockpitView({ model, today }: { model: CockpitViewModel; today: Date }) {
   const [primaryGroup, ...secondaryGroups] = model.resultCards;
   const linkCtrCard = model.adMetricCards.find((card) => card.id === "linkCtr") ?? null;
+  const notices = splitCockpitNotices(model.insights);
 
   return (
     <>
@@ -183,11 +184,12 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
           isGlobalFilterActive={model.isFilterActive}
           isMonthAligned={model.periodResolved.isMonthAligned}
           realMonthPlanned={model.budget.channels.reduce((sum, c) => sum + (c.planned ?? 0), 0)}
+          notices={notices.budget}
         />
         {primaryGroup && (
           <>
-            <CockpitResultCard view={primaryGroup.result} status={primaryGroup.status} />
-            <CockpitCostCard view={primaryGroup.cost} />
+            <CockpitResultCard view={primaryGroup.result} status={primaryGroup.status} notices={notices.result} />
+            <CockpitCostCard view={primaryGroup.cost} notices={notices.cost} />
           </>
         )}
         {primaryGroup?.sales ? (
@@ -246,9 +248,6 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
         </div>
       )}
 
-      <div className="mt-4">
-        <CockpitDiagnosticsCard insights={model.insights} />
-      </div>
 
       {/* O gráfico grande: um só — resultado (linha azul), investimento
           (barras) e custo por resultado do objetivo (linha escura), com

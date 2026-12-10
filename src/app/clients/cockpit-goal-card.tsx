@@ -1,5 +1,7 @@
 "use client";
 
+import type { CockpitInsight } from "@/lib/cockpit-diagnostics";
+import { CockpitCardNotice } from "./cockpit-card-notice";
 import { useState } from "react";
 import { AgencyInvestmentBar } from "@/app/agency-investment-bar";
 import { resolveMonthPeriodSummary, type FinancialPeriodSummary } from "@/lib/financial-period";
@@ -122,7 +124,7 @@ function GoalInlineEditorPanel({ edit, onClose }: { edit: CockpitGoalEditAfforda
  * barra. Sem meta de quantidade configurada: mostra só o valor realizado,
  * sem veredito/barra fabricados. Lápis abre o editor como um bloco a mais
  * dentro do próprio card (nunca mais um drawer lateral). */
-export function CockpitResultCard({ view, status }: { view: CockpitResultCardView; status: SpendStatus | null }) {
+export function CockpitResultCard({ view, status, notices = [] }: { view: CockpitResultCardView; status: SpendStatus | null; notices?: CockpitInsight[] }) {
   const [isEditing, setIsEditing] = useState(false);
   const config = PERFORMANCE_GOALS[view.resultType];
   const hasTarget = view.targetResultCount !== null && view.targetResultCount > 0 && view.expectedResultsToDate !== null && status !== null;
@@ -181,6 +183,7 @@ export function CockpitResultCard({ view, status }: { view: CockpitResultCardVie
           )}
         </div>
       )}
+      <CockpitCardNotice notices={notices} />
       {isEditing && view.edit && (
         <div className="mt-2 border-t border-overview-border/60 pt-2">
           <GoalInlineEditorPanel edit={view.edit} onClose={() => setIsEditing(false)} />
@@ -195,7 +198,7 @@ export function CockpitResultCard({ view, status }: { view: CockpitResultCardVie
  * comparação. `view.edit` só existe pro objetivo PRINCIPAL (Custo por
  * resultado nunca é gravado por si, sempre derivado de
  * Investimento/Resultado). */
-export function CockpitCostCard({ view }: { view: CockpitCostCardView }) {
+export function CockpitCostCard({ view, notices = [] }: { view: CockpitCostCardView; notices?: CockpitInsight[] }) {
   const [isEditing, setIsEditing] = useState(false);
   const config = PERFORMANCE_GOALS[view.resultType];
   const hasTarget = view.targetCostPerResult !== null && view.deviationPct !== null;
@@ -236,6 +239,7 @@ export function CockpitCostCard({ view }: { view: CockpitCostCardView }) {
           )}
         </div>
       )}
+      <CockpitCardNotice notices={notices} />
       {isEditing && view.edit && (
         <div className="mt-2 border-t border-overview-border/60 pt-2">
           <GoalInlineEditorPanel edit={view.edit} onClose={() => setIsEditing(false)} />

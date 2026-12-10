@@ -1,4 +1,6 @@
 import { AgencyInvestmentBar } from "@/app/agency-investment-bar";
+import type { CockpitInsight } from "@/lib/cockpit-diagnostics";
+import { CockpitCardNotice } from "./cockpit-card-notice";
 import { resolveMonthPeriodSummary } from "@/lib/financial-period";
 import type { SpendStatus } from "@/lib/spend-status";
 import type { MetricTone } from "@/lib/metric-diagnostics";
@@ -199,6 +201,7 @@ export function CockpitBudgetCard({
    * visualização filtrada está ativa no momento; continua lendo o
    * planejamento de verdade, intocado pelo filtro. */
   realMonthPlanned,
+  notices = [],
 }: {
   headline: CockpitBudgetHeadlineView;
   clientId: string;
@@ -208,6 +211,7 @@ export function CockpitBudgetCard({
   isGlobalFilterActive?: boolean;
   isMonthAligned?: boolean;
   realMonthPlanned: number;
+  notices?: CockpitInsight[];
 }) {
   const summary = resolveMonthPeriodSummary(
     {
@@ -243,6 +247,7 @@ export function CockpitBudgetCard({
           {isGlobalFilterActive ? "Sem comparação com meta — escopo filtrado por campanha." : isMonthAligned ? "Sem planejamento configurado para o mês." : "Sem planejamento mensal comparável neste período."}
         </p>
       )}
+      <CockpitCardNotice notices={notices} />
 
       {/* `compact`: `DashboardBudget` mostra "Planejado" (pencil + composição
           por canal) sem repetir sua própria moldura/título — a caixa única

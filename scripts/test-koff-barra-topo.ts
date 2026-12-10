@@ -25,3 +25,10 @@ ok("nenhum menu de Anúncios/Metas/Dados/Alertas/Reports na barra", !/\/anuncios
 ok("barra de abas do celular removida do workspace do cliente", !clientLayout.includes("<MobileTabBar"));
 
 console.log(`\n${passed} verificações OK.\n`);
+
+const cockpit = load("src", "app", "clients", "cockpit-view.tsx");
+console.log("Avisos dentro dos cards, sem faixa (10/12/2026)\n");
+ok("a faixa CockpitDiagnosticsCard saiu do Cockpit", !cockpit.includes("<CockpitDiagnosticsCard"));
+ok("aviso de investimento vai no card de Investido", cockpit.includes("notices={notices.budget}"));
+ok("aviso de custo vai no card de custo", cockpit.includes("notices={notices.cost}"));
+ok("aviso de dados vai no card de Resultado", cockpit.includes("notices={notices.result}"));

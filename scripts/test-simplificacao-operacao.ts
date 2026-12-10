@@ -136,11 +136,11 @@ console.log("\nD — Navegação (seção 4 do pedido): estrutura final exata, n
   // explícito: cards logo após os filtros, sem espaço vazio antes) — ordem
   // atualizada de novo aqui pra refletir isso.
   ok(
-    "áreas do Cockpit, na ordem: Visão executiva (título) → Resultado/Custo/Orçamento → Diagnóstico → Evolução da performance → Campanhas/Conjuntos/Anúncios",
+    "áreas do Cockpit, na ordem: Visão executiva (título) → Resultado/Custo/Orçamento (com os avisos dentro dos cards, 10/12/2026) → Evolução da performance → Campanhas/Conjuntos/Anúncios",
     (() => {
       const visaoExecutivaIdx = pageSource.indexOf("Visão executiva");
       const resultCardIdx = pageSource.indexOf("<CockpitResultCard");
-      const diagnosticoIdx = pageSource.indexOf("<CockpitDiagnosticsCard");
+      const diagnosticoIdx = pageSource.indexOf("notices={notices.cost}");
       const evolucaoIdx = pageSource.indexOf("<CockpitEvolutionSection");
       const explorationIdx = pageSource.indexOf("<CockpitAdExplorationSection");
       return (
