@@ -1,14 +1,22 @@
 "use client";
 
-import { useState } from "react";
 import type { UserRole } from "@/lib/supabase/database.types";
 import type { AgencyTreeClient } from "@/lib/agency-accounts-tree";
-import { Sidebar } from "./sidebar";
+import { TopBar } from "./top-bar";
 import { WorkspaceProvider } from "@/components/workspace-drawer/workspace-provider";
 import { WorkspaceTrigger } from "@/components/workspace-drawer/workspace-trigger";
 import { WorkspaceDrawer } from "@/components/workspace-drawer/workspace-drawer";
 
 /**
+ * Barra no topo no lugar da Sidebar (pedido do usuário, 10/12/2026: "eu
+ * nem uso nenhum dos menus do lado.. acho que só o dashboard mesmo"):
+ *
+ *   AppShell
+ *   ├── TopBar   (sticky no topo: logo, cliente, Atualizar Meta, usuário)
+ *   └── main     (conteúdo da rota, largura toda)
+ *
+ * O texto abaixo descreve a estrutura anterior, com Sidebar.
+ *
  * Dono do estado do menu mobile, compartilhado entre o gatilho flutuante e
  * o drawer, ambos dentro da própria Sidebar.
  *
@@ -34,7 +42,6 @@ import { WorkspaceDrawer } from "@/components/workspace-drawer/workspace-drawer"
 export function AppShell({
   profile,
   walletClients,
-  alertsNeedingAttention,
   children,
 }: {
   profile: { name: string; role: UserRole };
@@ -49,31 +56,11 @@ export function AppShell({
   alertsNeedingAttention: number;
   children: React.ReactNode;
 }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-
   return (
     <WorkspaceProvider>
-      <div className="flex min-h-dvh md:items-start">
-        <Sidebar
-          profile={profile}
-          walletClients={walletClients}
-          alertsNeedingAttention={alertsNeedingAttention}
-          mobileOpen={mobileOpen}
-          onOpen={() => setMobileOpen(true)}
-          onClose={() => setMobileOpen(false)}
-        />
-        {/* Etapa "Fundo branco autenticado": --authenticated-bg aplicado aqui,
-            no nível do shell — toda rota autenticada herda o mesmo fundo
-            branco sem precisar de override próprio. min-h-dvh garante que
-            o fundo cubra a viewport inteira mesmo em páginas curtas (o pai
-            usa md:items-start, que não estica o <main> no desktop).
-            `pt-14 md:pt-0`: o gatilho flutuante do menu mobile (`Sidebar`,
-            `fixed left-3 top-3 h-9 w-9 ... md:hidden`) ocupa 12–48px do
-            topo só no mobile — sem essa reserva, título/controles do
-            início de QUALQUER rota (não só as novas) ficavam embaixo dele.
-            Um único ponto de correção (aqui, não em cada página) porque
-            todas as rotas autenticadas passam por este `<main>`. */}
-        <main className="min-h-dvh min-w-0 flex-1 bg-authenticated-bg pt-14 md:pt-0">{children}</main>
+      <div className="flex min-h-dvh flex-col">
+        <TopBar profile={profile} walletClients={walletClients} />
+        <main className="min-w-0 flex-1 bg-authenticated-bg">{children}</main>
       </div>
       <WorkspaceTrigger />
       <WorkspaceDrawer />

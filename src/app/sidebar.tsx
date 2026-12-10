@@ -97,20 +97,20 @@ function setSidebarCollapsedPreference(value: boolean) {
 const SIDEBAR_LAST_CLIENT_STORAGE_KEY = "mitza:sidebar-last-client-id";
 const SIDEBAR_LAST_CLIENT_EVENT = "mitza:sidebar-last-client-changed";
 
-function subscribeToLastClientId(callback: () => void) {
+export function subscribeToLastClientId(callback: () => void) {
   window.addEventListener(SIDEBAR_LAST_CLIENT_EVENT, callback);
   return () => window.removeEventListener(SIDEBAR_LAST_CLIENT_EVENT, callback);
 }
 
-function getLastClientIdSnapshot(): string | null {
+export function getLastClientIdSnapshot(): string | null {
   return window.localStorage.getItem(SIDEBAR_LAST_CLIENT_STORAGE_KEY);
 }
 
-function getLastClientIdServerSnapshot(): string | null {
+export function getLastClientIdServerSnapshot(): string | null {
   return null;
 }
 
-function setLastActiveClientId(clientId: string) {
+export function setLastActiveClientId(clientId: string) {
   window.localStorage.setItem(SIDEBAR_LAST_CLIENT_STORAGE_KEY, clientId);
   window.dispatchEvent(new Event(SIDEBAR_LAST_CLIENT_EVENT));
 }
