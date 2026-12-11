@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { useCockpitDayTransition } from "./cockpit-day-transition";
 import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatCurrency, formatCount, formatPercent, formatShortDate } from "@/lib/format";
 import type { ChartMetricUnit } from "@/lib/meta-ads-dashboard/evolution-data";
@@ -383,24 +383,16 @@ export function CockpitEvolutionSection({
   /** Dia clicado (`?dia=`) — destacado no gráfico. */
   focusDay?: string | null;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
   // Clique num dia (igual ao Looker Studio): o painel inteiro passa a
   // mostrar só aquele dia. Clicar de novo no mesmo dia volta ao período.
-  const [isPending, startTransition] = useTransition();
-  // Dia mostrado na hora do clique, antes de o servidor responder.
-  const [pendingDay, setPendingDay] = useState<string | null | undefined>(undefined);
-  const shownDay = isPending && pendingDay !== undefined ? pendingDay : focusDay;
+  // O estado é do painel todo (`CockpitDayTransitionProvider`), pra cards e
+  // tabela reagirem no mesmo instante que o gráfico.
+  const dayTransition = useCockpitDayTransition();
+  const isPending = dayTransition?.isPending ?? false;
+  const shownDay = dayTransition ? dayTransition.shownDay : focusDay;
   function handleSelectDay(date: string) {
-    const params = new URLSearchParams(window.location.search);
     const next = shownDay === date ? null : date;
-    if (next === null) params.delete("dia");
-    else params.set("dia", next);
-    const qs = params.toString();
-    setPendingDay(next);
-    startTransition(() => {
-      router.push(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
-    });
+    dayTransition?.selectDay(next);
   }
   const [leftId, setLeftId] = useState(defaultLeftId);
   const [rightId, setRightId] = useState(defaultRightId);

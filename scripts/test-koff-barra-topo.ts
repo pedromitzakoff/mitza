@@ -42,3 +42,4 @@ ok("com dia selecionado não há ritmo mensal", viewData.includes("periodResolve
 ok("clicar de novo no mesmo dia volta ao período", evo.includes("const next = shownDay === date ? null : date;"));
 ok("as duas rotas (agência e link do cliente) repassam ?dia=", load("src", "app", "r", "[token]", "page.tsx").includes("dia: dayParam") && load("src", "app", "clients", "[id]", "page.tsx").includes("dia: dayParam"));
 ok("clique vale em qualquer ponto da coluna do dia, pela posição do clique (nunca o hover atrasado)", evo.includes("dayAtClientX(event.clientX)") && !evo.includes("hoveredIndexRef"));
+ok("cards e tabela esmaecem no mesmo instante do clique (estado compartilhado com o gráfico)", cockpit.includes("<CockpitDayTransitionProvider focusDay={model.focusDay}>") && (cockpit.match(/<CockpitPendingArea>/g) ?? []).length === 2 && evo.includes("useCockpitDayTransition()"));

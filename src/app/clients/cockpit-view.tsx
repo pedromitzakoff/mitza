@@ -7,6 +7,7 @@ import { CockpitBudgetCard, CockpitRevenueCard, CockpitRoasCard } from "./cockpi
 import { CockpitResultCard, CockpitCostCard } from "./cockpit-goal-card";
 import { splitCockpitNotices } from "./cockpit-card-notice";
 import { CockpitFocusDayChip } from "./cockpit-focus-day-chip";
+import { CockpitDayTransitionProvider, CockpitPendingArea } from "./cockpit-day-transition";
 import { CockpitEvolutionSection } from "./cockpit-evolution-section";
 import { CockpitGlobalFilterBar } from "./cockpit-global-filter-bar";
 import { CockpitAdAccountBalance } from "./cockpit-ad-account-balance";
@@ -54,7 +55,7 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
   const notices = splitCockpitNotices(model.insights);
 
   return (
-    <>
+    <CockpitDayTransitionProvider focusDay={model.focusDay}>
       {model.banners.length > 0 && (
         <div className="mt-2 flex flex-col gap-2">
           {model.banners.map((banner, index) => (
@@ -149,7 +150,7 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
             botão — mesmo componente/estado em qualquer tela/dispositivo
             (ver `period-range-picker.tsx`). */}
         <PeriodRangePicker basePath={model.basePath} resolved={model.periodResolved} today={today.toISOString().slice(0, 10)} />
-        {model.focusDay && <CockpitFocusDayChip focusDay={model.focusDay} />}
+        <CockpitFocusDayChip />
         {/* Etapa "Visualizações independentes por canal" (pedido explícito
             do usuário): só aparece quando há de fato mais de 1 canal pra
             escolher pra este cliente — a grande maioria (1 canal só) nunca
@@ -172,6 +173,7 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
         )}
       </div>
 
+      <CockpitPendingArea>
       {/* Layout do protótipo KOFF (pedido do usuário, 08/12/2026: "as 4
           metricas em cima / 1 grande grafico só mais completo"). Topo: Investido, Resultado, Custo por resultado e um
           4º cartão — ROAS pra cliente de vendas, CTR do link pros demais.
@@ -251,6 +253,8 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
       )}
 
 
+      </CockpitPendingArea>
+
       {/* O gráfico grande: um só — resultado (linha azul), investimento
           (barras) e custo por resultado do objetivo (linha escura), com
           comparação ao período anterior. */}
@@ -267,6 +271,7 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
         />
       </div>
 
+      <CockpitPendingArea>
       {model.channelBreakdownRows.length > 1 && (
         <div className="mt-4">
           <CockpitChannelBreakdown rows={model.channelBreakdownRows} />
@@ -291,6 +296,7 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
           </div>
         </div>
       )}
-    </>
+      </CockpitPendingArea>
+    </CockpitDayTransitionProvider>
   );
 }
