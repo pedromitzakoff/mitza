@@ -39,6 +39,6 @@ console.log("Clique no dia filtra o painel (11/12/2026)\n");
 ok("?dia= só vale dentro do período escolhido", viewData.includes("dayParam >= queryFirstDay && dayParam <= queryLastDay"));
 ok("cards e tabelas usam o dia; gráfico continua no período", viewData.includes("buildPerformanceReportData(supabase, clientId, { start: focusDay, end: focusDay })") && viewData.includes("listDatesInclusive(queryFirstDay, queryLastDay)"));
 ok("com dia selecionado não há ritmo mensal", viewData.includes("periodResolved.isMonthAligned && !focusDay"));
-ok("clicar de novo no mesmo dia volta ao período", evo.includes('if (params.get("dia") === date) params.delete("dia");'));
+ok("clicar de novo no mesmo dia volta ao período", evo.includes("const next = shownDay === date ? null : date;"));
 ok("as duas rotas (agência e link do cliente) repassam ?dia=", load("src", "app", "r", "[token]", "page.tsx").includes("dia: dayParam") && load("src", "app", "clients", "[id]", "page.tsx").includes("dia: dayParam"));
-ok("clique vale em qualquer ponto da coluna do dia (dia sob o mouse, não só a barra)", evo.includes("hoveredIndexRef.current = Number.isInteger(index)") && !evo.includes("onClick={(state) =>"));
+ok("clique vale em qualquer ponto da coluna do dia, pela posição do clique (nunca o hover atrasado)", evo.includes("dayAtClientX(event.clientX)") && !evo.includes("hoveredIndexRef"));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatCurrency, formatCount, formatPercent, formatShortDate } from "@/lib/format";
@@ -228,18 +228,32 @@ function CombinedEvolutionChart({
 }) {
   const hasPrevious = rows.some((r) => r.previousValue !== undefined);
   // Clique em QUALQUER ponto da coluna do dia (pedido do usuário, 11/12/2026:
-  // "em qualquer lugar que esteja na linha vertical da data"). O onClick do
-  // gráfico só disparava bem em cima da barra; aqui guardamos o dia sob o
-  // mouse (a mesma faixa que o tooltip destaca) e o clique em qualquer lugar
-  // do gráfico usa esse dia.
-  const hoveredIndexRef = useRef<number | null>(null);
+  // "em qualquer lugar que esteja na linha vertical da data"). O dia sai da
+  // POSIÇÃO do clique dentro da área do gráfico (grade), nunca do último
+  // movimento do mouse: o Recharts atualiza o hover com atraso, e um clique
+  // rápido num dia novo acabava usando o dia anterior (e desmarcava).
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  function dayAtClientX(clientX: number): string | undefined {
+    const grid = containerRef.current?.querySelector(".recharts-cartesian-grid");
+    const rect = grid?.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rows.length === 0) return undefined;
+    const x = clientX - rect.left;
+    if (x < 0 || x > rect.width) return undefined;
+    // Com barras o eixo é em faixas (cada dia ocupa 1/n da largura); só com
+    // linhas os dias ficam em pontos, do primeiro ao último canto.
+    const index = bar
+      ? Math.floor((x / rect.width) * rows.length)
+      : Math.round((x / rect.width) * Math.max(rows.length - 1, 0));
+    return rows[Math.min(Math.max(index, 0), rows.length - 1)]?.date;
+  }
 
   return (
     <div
+      ref={containerRef}
       className="h-72 w-full cursor-pointer lg:h-80"
-      onClick={() => {
-        const index = hoveredIndexRef.current;
-        const date = index !== null ? rows[index]?.date : undefined;
+      onClick={(event) => {
+        const date = dayAtClientX(event.clientX);
         if (date) onSelectDay(date);
       }}
     >
@@ -247,13 +261,6 @@ function CombinedEvolutionChart({
         <ComposedChart
           data={rows}
           margin={{ top: 8, right: 4, bottom: 0, left: 0 }}
-          onMouseMove={(state) => {
-            const index = Number(state?.activeTooltipIndex ?? state?.activeIndex);
-            hoveredIndexRef.current = Number.isInteger(index) && index >= 0 ? index : null;
-          }}
-          onMouseLeave={() => {
-            hoveredIndexRef.current = null;
-          }}
         >
           <CartesianGrid stroke="var(--overview-border)" strokeDasharray="3 3" vertical={false} />
           <XAxis
@@ -380,12 +387,20 @@ export function CockpitEvolutionSection({
   const pathname = usePathname();
   // Clique num dia (igual ao Looker Studio): o painel inteiro passa a
   // mostrar só aquele dia. Clicar de novo no mesmo dia volta ao período.
+  const [isPending, startTransition] = useTransition();
+  // Dia mostrado na hora do clique, antes de o servidor responder.
+  const [pendingDay, setPendingDay] = useState<string | null | undefined>(undefined);
+  const shownDay = isPending && pendingDay !== undefined ? pendingDay : focusDay;
   function handleSelectDay(date: string) {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("dia") === date) params.delete("dia");
-    else params.set("dia", date);
+    const next = shownDay === date ? null : date;
+    if (next === null) params.delete("dia");
+    else params.set("dia", next);
     const qs = params.toString();
-    router.push(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+    setPendingDay(next);
+    startTransition(() => {
+      router.push(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+    });
   }
   const [leftId, setLeftId] = useState(defaultLeftId);
   const [rightId, setRightId] = useState(defaultRightId);
@@ -435,7 +450,7 @@ export function CockpitEvolutionSection({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-overview-text-primary">Evolução da performance</h2>
-          <p className="mt-0.5 text-[11px] text-overview-text-muted">{focusDay ? "Clique no mesmo dia para voltar ao período inteiro." : "Clique em um dia para ver o painel só daquele dia."}</p>
+          <p className="mt-0.5 text-[11px] text-overview-text-muted">{isPending ? "Atualizando o painel…" : shownDay ? "Clique no mesmo dia para voltar ao período inteiro." : "Clique em um dia para ver o painel só daquele dia."}</p>
         </div>
         {freshness && (
           <p className="shrink-0 text-right text-[11px] text-overview-text-muted">
@@ -501,7 +516,7 @@ export function CockpitEvolutionSection({
           </div>
 
           <div className="mt-3">
-            <CombinedEvolutionChart line={line} bar={bar} cost={cost} rows={rows} focusDay={focusDay} onSelectDay={handleSelectDay} />
+            <CombinedEvolutionChart line={line} bar={bar} cost={cost} rows={rows} focusDay={shownDay} onSelectDay={handleSelectDay} />
           </div>
         </>
       )}
