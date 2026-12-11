@@ -251,7 +251,7 @@ function CombinedEvolutionChart({
   return (
     <div
       ref={containerRef}
-      className="h-72 w-full cursor-pointer lg:h-80"
+      className="h-72 w-full cursor-pointer lg:h-80 [&_*:focus]:outline-none [&_*:focus-visible]:outline-none"
       onClick={(event) => {
         const date = dayAtClientX(event.clientX);
         if (date) onSelectDay(date);
