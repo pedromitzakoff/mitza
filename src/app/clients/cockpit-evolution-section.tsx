@@ -254,7 +254,9 @@ function CombinedEvolutionChart({
       className="h-72 w-full cursor-pointer lg:h-80 [&_*:focus]:outline-none [&_*:focus-visible]:outline-none"
       onClick={(event) => {
         const date = dayAtClientX(event.clientX);
-        if (date) onSelectDay(date);
+        if (!date) return; // fora das colunas: o card do gráfico trata (volta ao período)
+        event.stopPropagation();
+        onSelectDay(date);
       }}
     >
       <ResponsiveContainer width="100%" height="100%">
@@ -394,6 +396,24 @@ export function CockpitEvolutionSection({
     const next = shownDay === date ? null : date;
     dayTransition?.selectDay(next);
   }
+  // Pedido do usuário (11/12/2026): com um dia selecionado, clicar em
+  // qualquer lugar do card do gráfico FORA das colunas dos dias (eixos,
+  // margens, título, totais) volta ao período inteiro, como no Looker
+  // Studio. Seletores e botões continuam funcionando normalmente. Esc
+  // também volta.
+  function handleSectionClick(event: React.MouseEvent<HTMLElement>) {
+    if (!shownDay || !dayTransition) return;
+    if ((event.target as Element).closest("select, button, input, a, label, option")) return;
+    dayTransition.selectDay(null);
+  }
+  useEffect(() => {
+    if (!shownDay || !dayTransition) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") dayTransition?.selectDay(null);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [shownDay, dayTransition]);
   const [leftId, setLeftId] = useState(defaultLeftId);
   const [rightId, setRightId] = useState(defaultRightId);
   const [costId, setCostId] = useState(defaultCostId);
@@ -438,11 +458,11 @@ export function CockpitEvolutionSection({
     : [];
 
   return (
-    <section className="rounded-lg border border-overview-border bg-overview-surface p-4">
+    <section className="rounded-lg border border-overview-border bg-overview-surface p-4" onClick={handleSectionClick}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-overview-text-primary">Evolução da performance</h2>
-          <p className="mt-0.5 text-[11px] text-overview-text-muted">{isPending ? "Atualizando o painel…" : shownDay ? "Clique no mesmo dia para voltar ao período inteiro." : "Clique em um dia para ver o painel só daquele dia."}</p>
+          <p className="mt-0.5 text-[11px] text-overview-text-muted">{isPending ? "Atualizando o painel…" : shownDay ? "Clique fora das colunas (ou no mesmo dia) para voltar ao período inteiro." : "Clique em um dia para ver o painel só daquele dia."}</p>
         </div>
         {freshness && (
           <p className="shrink-0 text-right text-[11px] text-overview-text-muted">
