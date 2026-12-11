@@ -83,7 +83,7 @@ import { resolveDashboardMetricViews } from "@/lib/dashboard-metrics-resolver";
 import { loadDashboardGoalPerformanceData } from "@/lib/dashboard-metrics-data";
 import { buildCockpitDailyEvolutionPoints } from "@/lib/cockpit-daily-evolution";
 import { buildGoalEvolutionSeries, resolveDefaultEvolutionSeriesId, type EvolutionSeriesOption } from "@/lib/cockpit-evolution-merge";
-import { resolvePeriod, type ResolvedPeriod } from "@/lib/date-range";
+import { isValidDateString, resolvePeriod, type ResolvedPeriod } from "@/lib/date-range";
 import type { StoredExplorationColumnsByLevel } from "@/app/clients/cockpit-ad-exploration-section";
 
 /**
@@ -155,6 +155,11 @@ export interface CockpitViewModel {
    * `monthParam`/`prevMonthHref`/`nextMonthHref` acima continuam existindo
    * só pro "Ver Metas"/editor inline (sempre mensais, estrutura intocada). */
   periodResolved: ResolvedPeriod;
+  /** Dia clicado no gráfico de evolução (`?dia=YYYY-MM-DD`, pedido do
+   * usuário em 11/12/2026, "igual ao Looker Studio"): cards, indicadores e
+   * tabela de campanhas mostram só esse dia; o gráfico continua mostrando o
+   * período inteiro, com o dia destacado. `null` = sem dia selecionado. */
+  focusDay: string | null;
   filterText: string;
   filterMode: ReturnType<typeof resolveCockpitFilterState>["mode"];
   isFilterActive: boolean;
@@ -251,6 +256,8 @@ export async function buildCockpitViewModel(
     filterTextParam: string | undefined;
     filterModeParam: string | undefined;
     channelScopeParam: string | undefined;
+    /** `?dia=` — ver `focusDay` no modelo. */
+    dayParam?: string;
     viewer: CockpitViewer;
     basePath: string;
     extraBanners?: CockpitBanner[];
@@ -264,6 +271,7 @@ export async function buildCockpitViewModel(
     filterTextParam,
     filterModeParam,
     channelScopeParam,
+    dayParam,
     viewer,
     basePath,
     extraBanners = [],
@@ -336,9 +344,15 @@ export async function buildCockpitViewModel(
    *   veredito de ritmo fabricado contra uma meta mensal incompatível.
    */
   const periodResolved = resolvePeriod({ period: periodParam, start: startParam, end: endParam, month: monthQueryParam }, today);
-  const isMonthAligned = periodResolved.isMonthAligned;
   const queryFirstDay = periodResolved.range.firstDay;
   const queryLastDay = periodResolved.range.lastDay;
+  // Dia clicado no gráfico (`?dia=`): só vale dentro do período escolhido.
+  // `queryFirstDay/queryLastDay` continuam regendo o GRÁFICO de evolução;
+  // `cardFirstDay/cardLastDay` regem cards, indicadores e tabelas.
+  const focusDay = isValidDateString(dayParam) && dayParam >= queryFirstDay && dayParam <= queryLastDay ? dayParam : null;
+  const cardFirstDay = focusDay ?? queryFirstDay;
+  const cardLastDay = focusDay ?? queryLastDay;
+  const isMonthAligned = periodResolved.isMonthAligned && !focusDay;
 
   const { firstDay, lastDay } = monthRangeFromParam(periodResolved.monthParam, today);
   const isCurrentMonth = firstDay === currentMonthRange(today).firstDay;
@@ -362,6 +376,7 @@ export async function buildCockpitViewModel(
     [clientOperationalState],
     performanceReportData,
     metaAdAccountId,
+    focusDayReportData,
   ] = await Promise.all([
     requireQuery(
       supabase
@@ -426,7 +441,11 @@ export async function buildCockpitViewModel(
     loadClientOperationalStates(supabase, currentMonthRange(today).firstDay, clientId),
     buildPerformanceReportData(supabase, clientId, { start: queryFirstDay, end: queryLastDay }),
     clientChannels.includes("meta") ? resolveMetaAdAccountId(supabase, clientId) : Promise.resolve(null),
+    // Com um dia clicado, campanhas/conjuntos/anúncios e indicadores vêm só
+    // desse dia; `performanceReportData` (período inteiro) fica pro gráfico.
+    focusDay ? buildPerformanceReportData(supabase, clientId, { start: focusDay, end: focusDay }) : Promise.resolve(null),
   ]);
+  const cardReportData = focusDayReportData ?? performanceReportData;
 
   // Preview de criativos / congelamento de sprints encerrados: mecanismos
   // automáticos de consistência de dados, nunca uma ação administrativa
@@ -576,7 +595,7 @@ export async function buildCockpitViewModel(
     // repassado nesta projeção porque nenhum consumidor precisava ainda.
     revenue: row.revenue,
   }));
-  const queryRangeActualSpend = sumDailySpendForRange(queryRangeDailySpendRows, clientChannels, queryFirstDay, queryLastDay);
+  const queryRangeActualSpend = sumDailySpendForRange(queryRangeDailySpendRows, clientChannels, cardFirstDay, cardLastDay);
   const monthPlanned = isMonthAligned ? totalPlannedAcrossChannels : 0;
   const monthActualForHeadline = isMonthAligned ? monthActual : queryRangeActualSpend;
   const monthExpectedToDate = isMonthAligned ? computeMonthlyExpectedToDateByCalendar(monthPlanned, planningHorizon, todayStr).expectedToDate : 0;
@@ -651,7 +670,7 @@ export async function buildCockpitViewModel(
         const filteredOverride = resolveFilteredExecutiveCardOverride(
           group.resultType,
           group.channels,
-          performanceReportData.campaignDailyRows,
+          cardReportData.campaignDailyRows,
           cockpitFilter,
           "Escopo filtrado por campanha — números do período selecionado, não do mês.",
         );
@@ -688,15 +707,15 @@ export async function buildCockpitViewModel(
             : null,
         };
       }
-      const rangeResultCount = sumDailyResultCountForRange(queryRangeDailyPerformanceRows, group.resultType, group.channels, queryFirstDay, queryLastDay);
-      const rangeSpend = sumDailySpendForRange(queryRangeDailySpendRows, group.channels, queryFirstDay, queryLastDay);
+      const rangeResultCount = sumDailyResultCountForRange(queryRangeDailyPerformanceRows, group.resultType, group.channels, cardFirstDay, cardLastDay);
+      const rangeSpend = sumDailySpendForRange(queryRangeDailySpendRows, group.channels, cardFirstDay, cardLastDay);
       const rangeCostPerResult = rangeResultCount > 0 ? rangeSpend / rangeResultCount : null;
       // Etapa "Faturamento e ROAS nos cards principais": mesma régua de
       // `rangeResultCount`/`rangeSpend` acima, só pro objetivo "vendas" —
       // nunca calculado pra outro objetivo (sem sentido perguntar "ROAS de
       // leads").
       const rangeRevenue = isSalesGoal
-        ? sumDailyRevenueForRange(queryRangeDailyPerformanceRows, group.resultType, group.channels, queryFirstDay, queryLastDay)
+        ? sumDailyRevenueForRange(queryRangeDailyPerformanceRows, group.resultType, group.channels, cardFirstDay, cardLastDay)
         : null;
       return {
         result: {
@@ -763,7 +782,7 @@ export async function buildCockpitViewModel(
     const costDiagnostic = evaluateCpaDiagnostic(performanceSummary.costPerResult, targetCostPerResult, performanceSummary.resultCount);
 
     const filteredOverride = cockpitFilter.isActive
-      ? resolveFilteredExecutiveCardOverride(group.resultType, group.channels, performanceReportData.campaignDailyRows, cockpitFilter)
+      ? resolveFilteredExecutiveCardOverride(group.resultType, group.channels, cardReportData.campaignDailyRows, cockpitFilter)
       : null;
 
     return {
@@ -852,15 +871,15 @@ export async function buildCockpitViewModel(
   // pra um visitante compartilhado.
   const [adReach, adBalance] = clientChannels.includes("meta")
     ? await Promise.all([
-        fetchAccountPeriodReachSnapshot(metaAdAccountId, { start: queryFirstDay, end: queryLastDay }),
+        fetchAccountPeriodReachSnapshot(metaAdAccountId, { start: cardFirstDay, end: cardLastDay }),
         viewer.kind === "agency" ? fetchAccountBalanceSnapshot(metaAdAccountId) : Promise.resolve(null),
       ])
     : ([{ status: "unavailable", reason: "not_configured" } as const, null] as const);
 
-  const filteredCampaignDailyRows = filterCampaignDailyRows(performanceReportData.campaignDailyRows, cockpitFilter);
-  const filteredExplorationCampaigns = filterCampaignSummaries(performanceReportData.campaigns, cockpitFilter);
-  const filteredAdSetDailyRows = filterAdSetDailyRows(performanceReportData.adSetDailyRows, cockpitFilter);
-  const filteredCreativeDailyRows = filterCreativeDailyRows(performanceReportData.creativeDailyRows, cockpitFilter);
+  const filteredCampaignDailyRows = filterCampaignDailyRows(cardReportData.campaignDailyRows, cockpitFilter);
+  const filteredExplorationCampaigns = filterCampaignSummaries(cardReportData.campaigns, cockpitFilter);
+  const filteredAdSetDailyRows = filterAdSetDailyRows(cardReportData.adSetDailyRows, cockpitFilter);
+  const filteredCreativeDailyRows = filterCreativeDailyRows(cardReportData.creativeDailyRows, cockpitFilter);
 
   // Pedido explícito do usuário ("quando colocar o filtro de contém eu
   // quero que tudo seja atualizado, incluindo o investimento... Todo
@@ -882,15 +901,30 @@ export async function buildCockpitViewModel(
   const adPerformanceData = buildCockpitAdPerformanceData({
     client: { id: client.id, name: client.name },
     metaAdAccountId,
-    period: { start: queryFirstDay, end: queryLastDay },
+    period: { start: cardFirstDay, end: cardLastDay },
     campaignDailyRows: filteredCampaignDailyRows,
     explorationCampaigns: filteredExplorationCampaigns,
     explorationAdSetRows: filteredAdSetDailyRows,
     explorationCreativeRows: filteredCreativeDailyRows,
-    resultType: performanceReportData.performanceGoal,
+    resultType: cardReportData.performanceGoal,
     reach: adReach,
     lastSyncAt: dadosData?.health.latestSuccessAt ?? null,
   });
+  // O gráfico sempre mostra o período inteiro, mesmo com um dia clicado.
+  const evolutionAdPerformanceData = focusDay
+    ? buildCockpitAdPerformanceData({
+        client: { id: client.id, name: client.name },
+        metaAdAccountId,
+        period: { start: queryFirstDay, end: queryLastDay },
+        campaignDailyRows: filterCampaignDailyRows(performanceReportData.campaignDailyRows, cockpitFilter),
+        explorationCampaigns: filterCampaignSummaries(performanceReportData.campaigns, cockpitFilter),
+        explorationAdSetRows: filterAdSetDailyRows(performanceReportData.adSetDailyRows, cockpitFilter),
+        explorationCreativeRows: filterCreativeDailyRows(performanceReportData.creativeDailyRows, cockpitFilter),
+        resultType: performanceReportData.performanceGoal,
+        reach: adReach,
+        lastSyncAt: dadosData?.health.latestSuccessAt ?? null,
+      })
+    : adPerformanceData;
   const adMetricCards = buildMetricCardViewModels(adPerformanceData, cockpitFilter.isActive);
   const adExplorationCampaignRows = adPerformanceData.explorationCampaigns.map(campaignSummaryToRow);
 
@@ -919,12 +953,12 @@ export async function buildCockpitViewModel(
 
   const mergedEvolutionSeries: EvolutionSeriesOption[] = cockpitFilter.isActive
     ? clientChannels.includes("meta")
-      ? adPerformanceData.evolution
+      ? evolutionAdPerformanceData.evolution
       : []
     : [
         ...goalEvolutionSeries,
         ...(clientChannels.includes("meta")
-          ? adPerformanceData.evolution.filter((s) => s.id !== "investment" && s.id !== "results" && s.id !== "costPerResult")
+          ? evolutionAdPerformanceData.evolution.filter((s) => s.id !== "investment" && s.id !== "results" && s.id !== "costPerResult")
           : []),
       ];
 
@@ -994,6 +1028,7 @@ export async function buildCockpitViewModel(
     nextMonthHref,
     monthParam,
     periodResolved,
+    focusDay,
     filterText: cockpitFilter.text,
     filterMode: cockpitFilter.mode,
     isFilterActive: cockpitFilter.isActive,

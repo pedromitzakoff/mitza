@@ -32,3 +32,12 @@ ok("a faixa CockpitDiagnosticsCard saiu do Cockpit", !cockpit.includes("<Cockpit
 ok("aviso de investimento vai no card de Investido", cockpit.includes("notices={notices.budget}"));
 ok("aviso de custo vai no card de custo", cockpit.includes("notices={notices.cost}"));
 ok("aviso de dados vai no card de Resultado", cockpit.includes("notices={notices.result}"));
+
+const viewData = load("src", "lib", "cockpit-view-data.ts");
+const evo = load("src", "app", "clients", "cockpit-evolution-section.tsx");
+console.log("Clique no dia filtra o painel (11/12/2026)\n");
+ok("?dia= só vale dentro do período escolhido", viewData.includes("dayParam >= queryFirstDay && dayParam <= queryLastDay"));
+ok("cards e tabelas usam o dia; gráfico continua no período", viewData.includes("buildPerformanceReportData(supabase, clientId, { start: focusDay, end: focusDay })") && viewData.includes("listDatesInclusive(queryFirstDay, queryLastDay)"));
+ok("com dia selecionado não há ritmo mensal", viewData.includes("periodResolved.isMonthAligned && !focusDay"));
+ok("clicar de novo no mesmo dia volta ao período", evo.includes('if (params.get("dia") === date) params.delete("dia");'));
+ok("as duas rotas (agência e link do cliente) repassam ?dia=", load("src", "app", "r", "[token]", "page.tsx").includes("dia: dayParam") && load("src", "app", "clients", "[id]", "page.tsx").includes("dia: dayParam"));

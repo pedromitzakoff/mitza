@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { usePathname, useRouter } from "next/navigation";
+import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatCurrency, formatCount, formatPercent, formatShortDate } from "@/lib/format";
 import type { ChartMetricUnit } from "@/lib/meta-ads-dashboard/evolution-data";
 import type { EvolutionSeriesOption } from "@/lib/cockpit-evolution-merge";
@@ -215,18 +216,30 @@ function CombinedEvolutionChart({
   bar,
   cost,
   rows,
+  focusDay,
+  onSelectDay,
 }: {
   line: EvolutionSeriesOption;
   bar: EvolutionSeriesOption | undefined;
   cost: EvolutionSeriesOption | undefined;
   rows: ChartRow[];
+  focusDay: string | null;
+  onSelectDay: (date: string) => void;
 }) {
   const hasPrevious = rows.some((r) => r.previousValue !== undefined);
 
   return (
-    <div className="h-72 w-full lg:h-80">
+    <div className="h-72 w-full cursor-pointer lg:h-80">
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+        <ComposedChart
+          data={rows}
+          margin={{ top: 8, right: 4, bottom: 0, left: 0 }}
+          onClick={(state) => {
+            const index = Number(state?.activeIndex);
+            const date = Number.isInteger(index) ? rows[index]?.date : undefined;
+            if (date) onSelectDay(date);
+          }}
+        >
           <CartesianGrid stroke="var(--overview-border)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="date"
@@ -262,7 +275,14 @@ function CombinedEvolutionChart({
               exato aparece no tooltip e no total acima. */}
           {cost && <YAxis yAxisId="cost" hide orientation="right" width={0} domain={[0, "auto"]} />}
           <Tooltip content={(props) => <EvolutionTooltip {...props} line={line} bar={bar} cost={cost} />} trigger="hover" cursor={{ fill: "var(--overview-border)", opacity: 0.35 }} />
-          {bar && <Bar yAxisId="bar" dataKey="barValue" fill="var(--brand)" fillOpacity={0.18} radius={[3, 3, 0, 0]} maxBarSize={28} isAnimationActive={false} />}
+          {focusDay && <ReferenceLine yAxisId="line" x={focusDay} stroke="var(--brand)" strokeDasharray="3 3" />}
+          {bar && (
+            <Bar yAxisId="bar" dataKey="barValue" fill="var(--brand)" fillOpacity={0.18} radius={[3, 3, 0, 0]} maxBarSize={28} isAnimationActive={false}>
+              {rows.map((row) => (
+                <Cell key={row.date} fillOpacity={focusDay === null ? 0.18 : row.date === focusDay ? 0.45 : 0.1} />
+              ))}
+            </Bar>
+          )}
           {hasPrevious && (
             <Line
               yAxisId="line"
@@ -323,6 +343,7 @@ export function CockpitEvolutionSection({
   defaultCostId,
   freshness,
   emptyMessage,
+  focusDay = null,
 }: {
   clientId: string;
   series: EvolutionSeriesOption[];
@@ -337,7 +358,20 @@ export function CockpitEvolutionSection({
   freshness?: CockpitEvolutionFreshnessView | null;
   /** Mostrado só quando `series` está vazia. */
   emptyMessage: string;
+  /** Dia clicado (`?dia=`) — destacado no gráfico. */
+  focusDay?: string | null;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  // Clique num dia (igual ao Looker Studio): o painel inteiro passa a
+  // mostrar só aquele dia. Clicar de novo no mesmo dia volta ao período.
+  function handleSelectDay(date: string) {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("dia") === date) params.delete("dia");
+    else params.set("dia", date);
+    const qs = params.toString();
+    router.push(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+  }
   const [leftId, setLeftId] = useState(defaultLeftId);
   const [rightId, setRightId] = useState(defaultRightId);
   const [costId, setCostId] = useState(defaultCostId);
@@ -384,7 +418,10 @@ export function CockpitEvolutionSection({
   return (
     <section className="rounded-lg border border-overview-border bg-overview-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 className="text-base font-semibold text-overview-text-primary">Evolução da performance</h2>
+        <div>
+          <h2 className="text-base font-semibold text-overview-text-primary">Evolução da performance</h2>
+          <p className="mt-0.5 text-[11px] text-overview-text-muted">{focusDay ? "Clique no mesmo dia para voltar ao período inteiro." : "Clique em um dia para ver o painel só daquele dia."}</p>
+        </div>
         {freshness && (
           <p className="shrink-0 text-right text-[11px] text-overview-text-muted">
             {freshness.latestDataLabel ? `Dados até ${freshness.latestDataLabel}` : "Frescor dos dados: desconhecido"}
@@ -449,7 +486,7 @@ export function CockpitEvolutionSection({
           </div>
 
           <div className="mt-3">
-            <CombinedEvolutionChart line={line} bar={bar} cost={cost} rows={rows} />
+            <CombinedEvolutionChart line={line} bar={bar} cost={cost} rows={rows} focusDay={focusDay} onSelectDay={handleSelectDay} />
           </div>
         </>
       )}

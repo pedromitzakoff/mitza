@@ -54,7 +54,7 @@ console.log("\nB — Wiring: cockpit-view.tsx passa o mesmo isMonthAligned já r
 {
   ok(
     "o call site passa model.periodResolved.isMonthAligned — MESMO campo que PeriodRangePicker/formatPeriodLabel já leem, nenhuma segunda fonte",
-    viewSource.includes("isMonthAligned={model.periodResolved.isMonthAligned}"),
+    viewSource.includes("isMonthAligned={model.periodResolved.isMonthAligned && !model.focusDay}"),
   );
   ok(
     "CockpitView é o componente ÚNICO reaproveitado por /clients/[id] E /r/[token] (ver JSDoc do componente) — a correção vale pros dois sem nenhum código a mais",

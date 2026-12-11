@@ -291,7 +291,7 @@ console.log("\n7 — alteração de query/parâmetro nunca muda o cliente autori
   // autorização desestruturado daqui.
   ok(
     "searchParams desestruturado só pega campos de mês/período/filtro/canal do Cockpit, nunca clientId",
-    /const \{\s*month: monthQueryParam,\s*period: periodParam,\s*start: startParam,\s*end: endParam,\s*filtro: filterTextParam,\s*modo: filterModeParam,\s*canal: channelScopeParam,?\s*\} = await searchParams/.test(
+    /const \{\s*month: monthQueryParam,\s*period: periodParam,\s*start: startParam,\s*end: endParam,\s*filtro: filterTextParam,\s*modo: filterModeParam,\s*canal: channelScopeParam,\s*dia: dayParam,?\s*\} = await searchParams/.test(
       source,
     ),
   );

@@ -6,6 +6,7 @@ import { PeriodRangePicker } from "./period-range-picker";
 import { CockpitBudgetCard, CockpitRevenueCard, CockpitRoasCard } from "./cockpit-meta-ritmo-section";
 import { CockpitResultCard, CockpitCostCard } from "./cockpit-goal-card";
 import { splitCockpitNotices } from "./cockpit-card-notice";
+import { CockpitFocusDayChip } from "./cockpit-focus-day-chip";
 import { CockpitEvolutionSection } from "./cockpit-evolution-section";
 import { CockpitGlobalFilterBar } from "./cockpit-global-filter-bar";
 import { CockpitAdAccountBalance } from "./cockpit-ad-account-balance";
@@ -148,6 +149,7 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
             botão — mesmo componente/estado em qualquer tela/dispositivo
             (ver `period-range-picker.tsx`). */}
         <PeriodRangePicker basePath={model.basePath} resolved={model.periodResolved} today={today.toISOString().slice(0, 10)} />
+        {model.focusDay && <CockpitFocusDayChip focusDay={model.focusDay} />}
         {/* Etapa "Visualizações independentes por canal" (pedido explícito
             do usuário): só aparece quando há de fato mais de 1 canal pra
             escolher pra este cliente — a grande maioria (1 canal só) nunca
@@ -182,7 +184,7 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
           channels={model.budget.channels}
           canEdit={model.budget.canEdit}
           isGlobalFilterActive={model.isFilterActive}
-          isMonthAligned={model.periodResolved.isMonthAligned}
+          isMonthAligned={model.periodResolved.isMonthAligned && !model.focusDay}
           realMonthPlanned={model.budget.channels.reduce((sum, c) => sum + (c.planned ?? 0), 0)}
           notices={notices.budget}
         />
@@ -261,6 +263,7 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
           defaultCostId={model.evolution.defaultCostId}
           freshness={model.evolution.freshness}
           emptyMessage={model.evolution.emptyMessage}
+          focusDay={model.focusDay}
         />
       </div>
 

@@ -107,7 +107,7 @@ export default async function PublicClientDashboardPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ month?: string; period?: string; start?: string; end?: string; filtro?: string; modo?: string; canal?: string }>;
+  searchParams: Promise<{ month?: string; period?: string; start?: string; end?: string; filtro?: string; modo?: string; canal?: string; dia?: string }>;
 }) {
   const { token } = await params;
   const clientId = (await resolveClientIdFromShareSlug(token)) ?? (await resolveClientIdFromShareToken(token));
@@ -121,6 +121,7 @@ export default async function PublicClientDashboardPage({
     filtro: filterTextParam,
     modo: filterModeParam,
     canal: channelScopeParam,
+    dia: dayParam,
   } = await searchParams;
 
   const supabase = createAdminClient();
@@ -132,6 +133,7 @@ export default async function PublicClientDashboardPage({
     filterTextParam,
     filterModeParam,
     channelScopeParam,
+    dayParam,
     viewer: { kind: "shared" },
     basePath: `/r/${token}`,
   });

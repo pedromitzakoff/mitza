@@ -371,12 +371,12 @@ console.log("\nH — checagens estruturais (UI sem DOM neste ambiente)\n");
 
   ok(
     "resultCards aplica o override filtrado (filteredNotice/unavailableReason) em vez do número global quando o filtro está ativo",
-    pageSource.includes("resolveFilteredExecutiveCardOverride(group.resultType, group.channels, performanceReportData.campaignDailyRows, cockpitFilter)"),
+    pageSource.includes("resolveFilteredExecutiveCardOverride(group.resultType, group.channels, cardReportData.campaignDailyRows, cockpitFilter)"),
   );
 
   ok(
     "séries por OBJETIVO saem inteiras da Evolução quando o filtro está ativo (não recalculáveis por campanha)",
-    /cockpitFilter\.isActive\s*\?[\s\S]{0,200}adPerformanceData\.evolution/.test(pageSource),
+    /cockpitFilter\.isActive\s*\?[\s\S]{0,200}[aA]dPerformanceData\.evolution/.test(pageSource),
   );
 
   const evolutionSource = loadSource("src", "app", "clients", "cockpit-evolution-section.tsx");

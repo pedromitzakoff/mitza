@@ -216,7 +216,7 @@ console.log("\n7 — Arquitetura: mês de referência (orçamento/metas, intocad
   );
   ok(
     "fora de isMonthAligned, Resultado/Custo somam direto das tabelas diárias (sumDailyResultCountForRange/sumDailySpendForRange) — nunca o mecanismo de sprints (mensal/semanal, não serve pra 'Hoje')",
-    source.includes("sumDailyResultCountForRange(queryRangeDailyPerformanceRows, group.resultType, group.channels, queryFirstDay, queryLastDay)"),
+    source.includes("sumDailyResultCountForRange(queryRangeDailyPerformanceRows, group.resultType, group.channels, cardFirstDay, cardLastDay)"),
   );
   // Etapa "Correção do filtro de campanha em períodos personalizados":
   // o bloqueio total ("Filtro de campanha indisponível em períodos
@@ -229,14 +229,16 @@ console.log("\n7 — Arquitetura: mês de referência (orçamento/metas, intocad
   ok(
     "filtro de campanha + período personalizado simultâneos: reaproveita resolveFilteredExecutiveCardOverride sobre performanceReportData.campaignDailyRows (já no intervalo consultado), nunca mais um bloqueio total",
     source.includes('if (!isMonthAligned) {') &&
-      source.includes("resolveFilteredExecutiveCardOverride(\n          group.resultType,\n          group.channels,\n          performanceReportData.campaignDailyRows,\n          cockpitFilter,") &&
+      source.includes("resolveFilteredExecutiveCardOverride(\n          group.resultType,\n          group.channels,\n          cardReportData.campaignDailyRows,\n          cockpitFilter,") &&
       !source.includes("Filtro de campanha indisponível em períodos personalizados"),
   );
   ok(
     "indicadores Meta Ads/evolução/campanhas-anúncios (buildPerformanceReportData, fetchAccountPeriodReachSnapshot, buildCockpitAdPerformanceData) todos no intervalo CONSULTADO — seção 5: 'respeitar exatamente o intervalo selecionado'",
     source.includes("buildPerformanceReportData(supabase, clientId, { start: queryFirstDay, end: queryLastDay })") &&
-      source.includes("fetchAccountPeriodReachSnapshot(metaAdAccountId, { start: queryFirstDay, end: queryLastDay })") &&
-      source.includes("period: { start: queryFirstDay, end: queryLastDay }"),
+      source.includes("fetchAccountPeriodReachSnapshot(metaAdAccountId, { start: cardFirstDay, end: cardLastDay })") &&
+      source.includes("period: { start: cardFirstDay, end: cardLastDay }") &&
+      // sem `?dia=`, cardFirstDay/cardLastDay = queryFirstDay/queryLastDay
+      source.includes("const cardFirstDay = focusDay ?? queryFirstDay;"),
   );
 }
 

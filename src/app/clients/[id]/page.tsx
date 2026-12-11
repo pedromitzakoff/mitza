@@ -62,6 +62,7 @@ export default async function ClientPage({
     filtro?: string;
     modo?: string;
     canal?: string;
+    dia?: string;
   }>;
 }) {
   const { id } = await params;
@@ -76,6 +77,7 @@ export default async function ClientPage({
     filtro: filterTextParam,
     modo: filterModeParam,
     canal: channelScopeParam,
+    dia: dayParam,
   } = await searchParams;
 
   const profile = await getCurrentProfile();
@@ -97,6 +99,7 @@ export default async function ClientPage({
     filterTextParam,
     filterModeParam,
     channelScopeParam,
+    dayParam,
     viewer: { kind: "agency", isAdmin },
     basePath: `/clients/${id}`,
     extraBanners,

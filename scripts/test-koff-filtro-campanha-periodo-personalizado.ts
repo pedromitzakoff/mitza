@@ -129,7 +129,7 @@ console.log("\nE — Wiring estrutural em cockpit-view-data.ts: caminho !isMonth
   );
   ok(
     "usa performanceReportData.campaignDailyRows — já buscado no intervalo CONSULTADO (queryFirstDay/queryLastDay), nunca uma query nova",
-    source.includes("performanceReportData.campaignDailyRows,\n          cockpitFilter,"),
+    source.includes("cardReportData.campaignDailyRows,\n          cockpitFilter,"),
   );
   ok(
     "passa um texto de aviso PRÓPRIO pro caso fora do mês (nunca o texto padrão, que fala de 'meta do mês' — algo que nunca existe fora do mês)",
@@ -137,7 +137,7 @@ console.log("\nE — Wiring estrutural em cockpit-view-data.ts: caminho !isMonth
   );
   ok(
     "o caminho SEM filtro ativo (cockpitFilter.isActive === false) continua intocado — soma direto de daily_performance/daily_spend, sem passar pela função de campanha",
-    source.includes("sumDailyResultCountForRange(queryRangeDailyPerformanceRows, group.resultType, group.channels, queryFirstDay, queryLastDay)"),
+    source.includes("sumDailyResultCountForRange(queryRangeDailyPerformanceRows, group.resultType, group.channels, cardFirstDay, cardLastDay)"),
   );
 }
 
