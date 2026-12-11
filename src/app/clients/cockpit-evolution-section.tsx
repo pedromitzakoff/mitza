@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatCurrency, formatCount, formatPercent, formatShortDate } from "@/lib/format";
@@ -227,17 +227,32 @@ function CombinedEvolutionChart({
   onSelectDay: (date: string) => void;
 }) {
   const hasPrevious = rows.some((r) => r.previousValue !== undefined);
+  // Clique em QUALQUER ponto da coluna do dia (pedido do usuário, 11/12/2026:
+  // "em qualquer lugar que esteja na linha vertical da data"). O onClick do
+  // gráfico só disparava bem em cima da barra; aqui guardamos o dia sob o
+  // mouse (a mesma faixa que o tooltip destaca) e o clique em qualquer lugar
+  // do gráfico usa esse dia.
+  const hoveredIndexRef = useRef<number | null>(null);
 
   return (
-    <div className="h-72 w-full cursor-pointer lg:h-80">
+    <div
+      className="h-72 w-full cursor-pointer lg:h-80"
+      onClick={() => {
+        const index = hoveredIndexRef.current;
+        const date = index !== null ? rows[index]?.date : undefined;
+        if (date) onSelectDay(date);
+      }}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart
           data={rows}
           margin={{ top: 8, right: 4, bottom: 0, left: 0 }}
-          onClick={(state) => {
-            const index = Number(state?.activeIndex);
-            const date = Number.isInteger(index) ? rows[index]?.date : undefined;
-            if (date) onSelectDay(date);
+          onMouseMove={(state) => {
+            const index = Number(state?.activeTooltipIndex ?? state?.activeIndex);
+            hoveredIndexRef.current = Number.isInteger(index) && index >= 0 ? index : null;
+          }}
+          onMouseLeave={() => {
+            hoveredIndexRef.current = null;
           }}
         >
           <CartesianGrid stroke="var(--overview-border)" strokeDasharray="3 3" vertical={false} />

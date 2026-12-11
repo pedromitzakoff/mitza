@@ -41,3 +41,4 @@ ok("cards e tabelas usam o dia; gráfico continua no período", viewData.include
 ok("com dia selecionado não há ritmo mensal", viewData.includes("periodResolved.isMonthAligned && !focusDay"));
 ok("clicar de novo no mesmo dia volta ao período", evo.includes('if (params.get("dia") === date) params.delete("dia");'));
 ok("as duas rotas (agência e link do cliente) repassam ?dia=", load("src", "app", "r", "[token]", "page.tsx").includes("dia: dayParam") && load("src", "app", "clients", "[id]", "page.tsx").includes("dia: dayParam"));
+ok("clique vale em qualquer ponto da coluna do dia (dia sob o mouse, não só a barra)", evo.includes("hoveredIndexRef.current = Number.isInteger(index)") && !evo.includes("onClick={(state) =>"));
