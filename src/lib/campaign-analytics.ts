@@ -42,6 +42,9 @@ export interface CampaignDailyMetricRow {
    * 2.4. `null` em linhas gravadas antes da coluna existir, ou em fontes
    * sem esse campo configurado (todo Stract hoje) — nunca `0` fabricado. */
   linkClicks: number | null;
+  /** Agendamentos (reuniões marcadas). `null`/ausente = dia sincronizado
+   * antes de o campo existir, ou fonte sem ele — nunca `0` fabricado. */
+  schedules?: number | null;
   resultType: PerformanceGoal | null;
   resultCount: number | null;
   revenue: number | null;
@@ -55,6 +58,7 @@ export interface CampaignSummary {
   totalReach: number | null;
   totalClicks: number | null;
   totalLinkClicks: number | null;
+  totalSchedules?: number | null;
   resultType: PerformanceGoal | null;
   totalResultCount: number | null;
   totalRevenue: number | null;
@@ -67,6 +71,8 @@ export interface CampaignSummary {
   linkCtr: number | null;
   /** CPC do link — investimento ÷ cliques no link. DISTINTO de `cpc`. */
   linkCpc: number | null;
+  /** Investimento ÷ agendamentos — `null` sem agendamento no período. */
+  costPerSchedule?: number | null;
   roas: number | null;
 }
 
@@ -83,6 +89,7 @@ interface CampaignAccumulator {
   totalReach: number | null;
   totalClicks: number | null;
   totalLinkClicks: number | null;
+  totalSchedules: number | null;
   resultType: PerformanceGoal | null;
   totalResultCount: number | null;
   totalRevenue: number | null;
@@ -97,6 +104,7 @@ function newAccumulator(channel: TrafficChannel, campaignName: string): Campaign
     totalReach: null,
     totalClicks: null,
     totalLinkClicks: null,
+    totalSchedules: null,
     resultType: null,
     totalResultCount: null,
     totalRevenue: null,
@@ -109,6 +117,7 @@ function accumulateRow(acc: CampaignAccumulator, row: CampaignDailyMetricRow): v
   acc.totalReach = sumNullable(acc.totalReach, row.reach);
   acc.totalClicks = sumNullable(acc.totalClicks, row.clicks);
   acc.totalLinkClicks = sumNullable(acc.totalLinkClicks, row.linkClicks);
+  acc.totalSchedules = sumNullable(acc.totalSchedules, row.schedules ?? null);
   acc.totalResultCount = sumNullable(acc.totalResultCount, row.resultCount);
   acc.totalRevenue = sumNullable(acc.totalRevenue, row.revenue);
   if (row.resultType) acc.resultType = row.resultType;
@@ -151,6 +160,7 @@ export function buildCampaignSummaries(rows: CampaignDailyMetricRow[]): Campaign
         totalReach: acc.totalReach,
         totalClicks: acc.totalClicks,
         totalLinkClicks: acc.totalLinkClicks,
+        totalSchedules: acc.totalSchedules,
         resultType: acc.resultType,
         totalResultCount,
         totalRevenue: acc.totalRevenue,
@@ -161,6 +171,7 @@ export function buildCampaignSummaries(rows: CampaignDailyMetricRow[]): Campaign
         linkCtr:
           acc.totalLinkClicks !== null && acc.totalImpressions && acc.totalImpressions > 0 ? acc.totalLinkClicks / acc.totalImpressions : null,
         linkCpc: acc.totalLinkClicks && acc.totalLinkClicks > 0 ? acc.totalSpend / acc.totalLinkClicks : null,
+        costPerSchedule: acc.totalSchedules && acc.totalSchedules > 0 ? acc.totalSpend / acc.totalSchedules : null,
         roas: acc.totalRevenue !== null && acc.totalSpend > 0 ? acc.totalRevenue / acc.totalSpend : null,
       };
     })

@@ -882,6 +882,8 @@ export interface Database {
           reach: number | null;
           clicks: number | null;
           link_clicks: number | null;
+          agendamentos: number | null;
+          custo_por_agendamento: number | null;
           result_type: PerformanceGoalDb | null;
           result_count: number | null;
           revenue: number | null;
@@ -904,6 +906,7 @@ export interface Database {
           reach?: number | null;
           clicks?: number | null;
           link_clicks?: number | null;
+          agendamentos?: number | null;
           result_type?: PerformanceGoalDb | null;
           result_count?: number | null;
           revenue?: number | null;
@@ -926,6 +929,7 @@ export interface Database {
           reach?: number | null;
           clicks?: number | null;
           link_clicks?: number | null;
+          agendamentos?: number | null;
           result_type?: PerformanceGoalDb | null;
           result_count?: number | null;
           revenue?: number | null;
@@ -963,6 +967,8 @@ export interface Database {
           reach: number | null;
           clicks: number | null;
           link_clicks: number | null;
+          agendamentos: number | null;
+          custo_por_agendamento: number | null;
           result_type: PerformanceGoalDb | null;
           result_count: number | null;
           revenue: number | null;
@@ -982,6 +988,7 @@ export interface Database {
           reach?: number | null;
           clicks?: number | null;
           link_clicks?: number | null;
+          agendamentos?: number | null;
           result_type?: PerformanceGoalDb | null;
           result_count?: number | null;
           revenue?: number | null;
@@ -1001,6 +1008,7 @@ export interface Database {
           reach?: number | null;
           clicks?: number | null;
           link_clicks?: number | null;
+          agendamentos?: number | null;
           result_type?: PerformanceGoalDb | null;
           result_count?: number | null;
           revenue?: number | null;
@@ -1213,6 +1221,8 @@ export interface Database {
           reach: number | null;
           clicks: number | null;
           link_clicks: number | null;
+          agendamentos: number | null;
+          custo_por_agendamento: number | null;
           result_type: PerformanceGoalDb | null;
           result_count: number | null;
           revenue: number | null;
@@ -1234,6 +1244,7 @@ export interface Database {
           reach?: number | null;
           clicks?: number | null;
           link_clicks?: number | null;
+          agendamentos?: number | null;
           result_type?: PerformanceGoalDb | null;
           result_count?: number | null;
           revenue?: number | null;
@@ -1255,6 +1266,7 @@ export interface Database {
           reach?: number | null;
           clicks?: number | null;
           link_clicks?: number | null;
+          agendamentos?: number | null;
           result_type?: PerformanceGoalDb | null;
           result_count?: number | null;
           revenue?: number | null;

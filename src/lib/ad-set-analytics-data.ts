@@ -16,10 +16,10 @@ type Supabase = Awaited<ReturnType<typeof createSupabaseClient>>;
  * mesmo critério de `getCampaignDailyMetricsForPeriod`/
  * `getAdCreativeDailyMetricsForPeriod`).
  *
- * `link_clicks` (Etapa 2.4) é lido com `requireQueryToleratingMissingColumn`
- * — a coluna só existe depois que `supabase/meta-ads-link-clicks.sql`
+ * `agendamentos` é lido com `requireQueryToleratingMissingColumn`
+ * — a coluna só existe depois que `supabase/agendamentos.sql`
  * rodar manualmente; antes disso, a mesma consulta é repetida sem essa
- * coluna, e cada linha recebe `linkClicks: null` (ausência de dado, nunca
+ * coluna, e cada linha recebe `schedules: null` (ausência de dado, nunca
  * um erro que derrubaria a tela).
  *
  * Migração Stract -> Meta API direta: ver dedup em `getCampaignDailyMetricsForPeriod`
@@ -36,7 +36,7 @@ export async function getAdSetDailyMetricsForPeriod(
       supabase
         .from("ad_set_daily_metrics")
         .select(
-          "date, channel, campaign_name, campaign_id, ad_set_name, spend, impressions, reach, clicks, link_clicks, result_type, result_count, revenue, import_source_id",
+          "date, channel, campaign_name, campaign_id, ad_set_name, spend, impressions, reach, clicks, link_clicks, agendamentos, result_type, result_count, revenue, import_source_id",
         )
         .eq("client_id", clientId)
         .gte("date", period.start)
@@ -45,12 +45,12 @@ export async function getAdSetDailyMetricsForPeriod(
         supabase
           .from("ad_set_daily_metrics")
           .select(
-            "date, channel, campaign_name, campaign_id, ad_set_name, spend, impressions, reach, clicks, result_type, result_count, revenue, import_source_id",
+            "date, channel, campaign_name, campaign_id, ad_set_name, spend, impressions, reach, clicks, link_clicks, result_type, result_count, revenue, import_source_id",
           )
           .eq("client_id", clientId)
           .gte("date", period.start)
           .lte("date", period.end),
-      "link_clicks",
+      "agendamentos",
       "ad_set_daily_metrics:period",
     ),
     getMetaImportSourceProviderMap(supabase, clientId),
@@ -70,7 +70,8 @@ export async function getAdSetDailyMetricsForPeriod(
       impressions: row.impressions,
       reach: row.reach,
       clicks: row.clicks,
-      linkClicks: null,
+      linkClicks: row.link_clicks,
+      schedules: null,
       resultType: row.result_type as PerformanceGoal | null,
       resultCount: row.result_count,
       revenue: row.revenue,
@@ -89,6 +90,7 @@ export async function getAdSetDailyMetricsForPeriod(
     reach: row.reach,
     clicks: row.clicks,
     linkClicks: row.link_clicks,
+    schedules: row.agendamentos,
     resultType: row.result_type as PerformanceGoal | null,
     resultCount: row.result_count,
     revenue: row.revenue,

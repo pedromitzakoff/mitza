@@ -473,6 +473,9 @@ export function CockpitAdExplorationSection({
    * este prop, a coluna "CTR do link" (que substitui o par Resultado/
    * Custo sempre vazio desse objetivo) nunca apareceria no seletor. */
   primaryGoal,
+  /** Cliente com agendamentos na Meta — libera as colunas "Agendamentos" e
+   * "Custo por agendamento". Ausente = deduzido das linhas. */
+  showSchedules,
 }: {
   clientId: string;
   campaigns: ExplorationRow[];
@@ -481,6 +484,7 @@ export function CockpitAdExplorationSection({
   initialLevel?: ExplorationLevel;
   storedColumnsByLevel: StoredExplorationColumnsByLevel;
   primaryGoal: PerformanceGoal | null;
+  showSchedules?: boolean;
 }) {
   const [selectedCampaign, setSelectedCampaign] = useState<{ id: string; name: string } | null>(null);
   const [level, setLevel] = useState<ExplorationLevel>(initialLevel);
@@ -506,7 +510,17 @@ export function CockpitAdExplorationSection({
     return Array.from(goals);
   }, [campaigns, adSetDailyRows, creativeDailyRows, primaryGoal]);
 
-  const columns = useMemo(() => buildExplorationColumns(goalsPresent), [goalsPresent]);
+  // O Cockpit informa (`showSchedules`); as páginas dedicadas de Campanhas/
+  // Anúncios deduzem das próprias linhas.
+  const hasSchedules = useMemo(
+    () =>
+      showSchedules ??
+      (campaigns.some((row) => (row.schedules ?? 0) > 0) ||
+        adSetDailyRows.some((row) => (row.schedules ?? 0) > 0) ||
+        creativeDailyRows.some((row) => (row.schedules ?? 0) > 0)),
+    [showSchedules, campaigns, adSetDailyRows, creativeDailyRows],
+  );
+  const columns = useMemo(() => buildExplorationColumns(goalsPresent, hasSchedules), [goalsPresent, hasSchedules]);
   const defaultColumnIds = useMemo(() => columns.filter((col) => col.defaultVisible).map((col) => col.id), [columns]);
 
   // Estado local por nível (um valor por aba, igual ao antigo `localStorage`

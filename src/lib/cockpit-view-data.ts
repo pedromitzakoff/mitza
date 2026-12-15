@@ -75,6 +75,10 @@ import {
 } from "@/lib/meta-ads-dashboard/dashboard-data";
 import { buildMetricCardViewModels, type MetricCardViewModel } from "@/lib/meta-ads-dashboard/metric-cards";
 import { campaignSummaryToRow, type ExplorationRow } from "@/lib/meta-ads-dashboard/exploration-data";
+import { buildScheduleCards, buildScheduleSeries, COST_PER_SCHEDULE_SERIES_ID, type ScheduleCardsView } from "@/lib/meta-ads-dashboard/schedules";
+import { clientHasSchedules } from "@/lib/client-schedules-data";
+import { getCampaignDailyMetricsForPeriod } from "@/lib/campaign-analytics-data";
+import { previousEquivalentPeriod } from "@/lib/period-comparison";
 import type { AdSetDailyMetricRow } from "@/lib/ad-set-analytics";
 import type { AdCreativeDailyMetricRow } from "@/lib/creative-analytics";
 import type { ChannelBreakdownRowView } from "@/app/clients/cockpit-channel-breakdown";
@@ -192,6 +196,9 @@ export interface CockpitViewModel {
    * billing da agência, nunca do cliente (decisão explícita do usuário). */
   adBalance: MetaAdAccountBalanceSnapshot | null;
   adMetricCards: MetricCardViewModel[];
+  /** "Agendamentos"/"Custo por agendamento" — `null` pra cliente que nunca
+   * teve agendamento atribuído pela Meta. */
+  scheduleCards: ScheduleCardsView | null;
   dataFreshness: { lastSuccessAt: string | null };
   hasConfiguredDashboardMetrics: boolean;
   dashboardMetricViews: Map<DashboardMetricKey, MetricView>;
@@ -204,6 +211,8 @@ export interface CockpitViewModel {
     defaultRightId: string;
     /** 3ª série (custo por resultado do objetivo); "" quando não existe. */
     defaultCostId: string;
+    /** 4ª série (custo por agendamento); "" = cliente sem agendamentos. */
+    defaultExtraId: string;
     freshness: { latestDataLabel: string | null; latestSyncLabel: string | null };
     emptyMessage: string;
   };
@@ -217,6 +226,7 @@ export interface CockpitViewModel {
      * performanceGoal`), nunca derivável só das linhas de campanha pra
      * "followers" (ver comentário em `CockpitAdExplorationSection`). */
     primaryGoal: PerformanceGoal | null;
+    showSchedules: boolean;
   } | null;
   externalLinks: { label: string; href: string }[];
 }
@@ -353,6 +363,13 @@ export async function buildCockpitViewModel(
   const cardFirstDay = focusDay ?? queryFirstDay;
   const cardLastDay = focusDay ?? queryLastDay;
   const isMonthAligned = periodResolved.isMonthAligned && !focusDay;
+  // Período anterior dos cards de agendamento: mesma duração dos dias JÁ
+  // vividos (mês corrente no dia 15 compara com os 15 dias anteriores, nunca
+  // com um intervalo do tamanho do mês inteiro).
+  const previousCardPeriod = previousEquivalentPeriod({
+    start: cardFirstDay,
+    end: cardLastDay > todayStr && cardFirstDay <= todayStr ? todayStr : cardLastDay,
+  });
 
   const { firstDay, lastDay } = monthRangeFromParam(periodResolved.monthParam, today);
   const isCurrentMonth = firstDay === currentMonthRange(today).firstDay;
@@ -377,6 +394,8 @@ export async function buildCockpitViewModel(
     performanceReportData,
     metaAdAccountId,
     focusDayReportData,
+    hasSchedules,
+    previousCampaignRows,
   ] = await Promise.all([
     requireQuery(
       supabase
@@ -444,6 +463,8 @@ export async function buildCockpitViewModel(
     // Com um dia clicado, campanhas/conjuntos/anúncios e indicadores vêm só
     // desse dia; `performanceReportData` (período inteiro) fica pro gráfico.
     focusDay ? buildPerformanceReportData(supabase, clientId, { start: focusDay, end: focusDay }) : Promise.resolve(null),
+    clientChannels.includes("meta") ? clientHasSchedules(supabase, clientId) : Promise.resolve(false),
+    clientChannels.includes("meta") ? getCampaignDailyMetricsForPeriod(supabase, clientId, previousCardPeriod) : Promise.resolve([]),
   ]);
   const cardReportData = focusDayReportData ?? performanceReportData;
 
@@ -926,6 +947,18 @@ export async function buildCockpitViewModel(
       })
     : adPerformanceData;
   const adMetricCards = buildMetricCardViewModels(adPerformanceData, cockpitFilter.isActive);
+  const scheduleCards = hasSchedules
+    ? buildScheduleCards(
+        filteredCampaignDailyRows,
+        filterCampaignDailyRows(previousCampaignRows.filter((row) => row.channel === "meta"), cockpitFilter),
+      )
+    : null;
+  const scheduleSeries = hasSchedules
+    ? buildScheduleSeries(
+        { start: queryFirstDay, end: queryLastDay },
+        filterCampaignDailyRows(performanceReportData.campaignDailyRows, cockpitFilter),
+      )
+    : [];
   const adExplorationCampaignRows = adPerformanceData.explorationCampaigns.map(campaignSummaryToRow);
 
   const hasMetaSyncError = (dadosData?.attentions ?? []).some((a) => a.severity === "error" && a.message.includes(TRAFFIC_CHANNELS.meta.label));
@@ -953,13 +986,14 @@ export async function buildCockpitViewModel(
 
   const mergedEvolutionSeries: EvolutionSeriesOption[] = cockpitFilter.isActive
     ? clientChannels.includes("meta")
-      ? evolutionAdPerformanceData.evolution
+      ? [...evolutionAdPerformanceData.evolution, ...scheduleSeries]
       : []
     : [
         ...goalEvolutionSeries,
         ...(clientChannels.includes("meta")
           ? evolutionAdPerformanceData.evolution.filter((s) => s.id !== "investment" && s.id !== "results" && s.id !== "costPerResult")
           : []),
+        ...scheduleSeries,
       ];
 
   const defaultEvolutionLeftId = resolveDefaultEvolutionSeriesId(
@@ -1046,6 +1080,7 @@ export async function buildCockpitViewModel(
     showMetaSection,
     adBalance,
     adMetricCards,
+    scheduleCards,
     dataFreshness: { lastSuccessAt: dadosData?.health.latestSuccessAt ?? null },
     hasConfiguredDashboardMetrics,
     dashboardMetricViews,
@@ -1055,6 +1090,7 @@ export async function buildCockpitViewModel(
       defaultLeftId: defaultEvolutionLeftId,
       defaultRightId: defaultEvolutionRightId,
       defaultCostId: defaultEvolutionCostId,
+      defaultExtraId: hasSchedules ? COST_PER_SCHEDULE_SERIES_ID : "",
       freshness: evolutionFreshness,
       emptyMessage: evolutionEmptyMessage,
     },
@@ -1069,6 +1105,7 @@ export async function buildCockpitViewModel(
             ads: client.exploration_columns_ads,
           },
           primaryGoal: performanceReportData.performanceGoal,
+          showSchedules: hasSchedules,
         }
       : null,
     externalLinks,

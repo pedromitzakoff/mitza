@@ -12,10 +12,17 @@ import { todayDateString } from "@/lib/today";
  * (upsert pela mesma chave natural, nunca duplica linha). */
 export const DIRECT_SYNC_WINDOW_DAYS = 3;
 
-export function resolveSyncWindow(today: string): { since: string; until: string } {
+/** Janela que cobre a atribuição da Meta (7 dias após o clique): um
+ * agendamento feito hoje é creditado ao dia do CLIQUE, até 7 dias atrás, e a
+ * janela curta de 3 dias nunca regravaria esse dia. */
+export const ATTRIBUTION_WINDOW_DAYS = 8;
+/** De quanto em quanto tempo a janela longa roda, por conta. */
+const ATTRIBUTION_REFRESH_HOURS = 6;
+
+export function resolveSyncWindow(today: string, windowDays: number = DIRECT_SYNC_WINDOW_DAYS): { since: string; until: string } {
   const untilDate = new Date(`${today}T00:00:00Z`);
   const sinceDate = new Date(untilDate);
-  sinceDate.setUTCDate(sinceDate.getUTCDate() - (DIRECT_SYNC_WINDOW_DAYS - 1));
+  sinceDate.setUTCDate(sinceDate.getUTCDate() - (windowDays - 1));
   return { since: sinceDate.toISOString().slice(0, 10), until: today };
 }
 
@@ -36,14 +43,14 @@ export interface DirectSyncResult {
  * Nunca lança — erro vira `{ outcome: "error" }`, pro chamador (cron ou
  * ação manual) decidir o que fazer, nunca travar quem chama.
  */
-export async function syncOneMetaApiAccount(accountId: string): Promise<DirectSyncResult> {
-  const { since, until } = resolveSyncWindow(todayDateString());
+export async function syncOneMetaApiAccount(accountId: string, windowDays: number = DIRECT_SYNC_WINDOW_DAYS): Promise<DirectSyncResult> {
+  const { since, until } = resolveSyncWindow(todayDateString(), windowDays);
   const startedAt = new Date().toISOString();
   try {
     const rows = await fetchMetaApiInsightsForAccount(accountId, since, until).catch(async (error: unknown) => {
       // A coleta pode falhar antes de a ingestão criar data_sync_runs.
       try {
-        await recordFetchFailure(accountId, startedAt);
+        await recordFetchFailure(accountId, startedAt, { since, until });
       } catch (recordError) {
         console.error("[meta-api-direct-sync] Falha ao registrar erro de coleta:", recordError);
       }
@@ -61,7 +68,7 @@ export async function syncOneMetaApiAccount(accountId: string): Promise<DirectSy
   }
 }
 
-async function recordFetchFailure(accountId: string, startedAt: string) {
+async function recordFetchFailure(accountId: string, startedAt: string, window: { since: string; until: string }) {
   const supabase = createAdminClient();
   const { data: source, error: sourceError } = await supabase.from("import_sources").select("id")
     .eq("provider", "meta_api").eq("external_account_id", accountId).eq("enabled", true).maybeSingle();
@@ -73,6 +80,8 @@ async function recordFetchFailure(accountId: string, startedAt: string) {
     started_at: startedAt,
     finished_at: new Date().toISOString(),
     status: "failed",
+    requested_since: window.since,
+    requested_until: window.until,
     error_message: "Falha ao consultar a Meta API antes da importação.",
   });
   if (error) throw error;
@@ -107,5 +116,59 @@ export async function syncAllMetaApiAccounts(): Promise<DirectSyncResult[]> {
   for (const accountId of accountIds) {
     results.push(await syncOneMetaApiAccount(accountId));
   }
+
+  // Por último e no máximo UMA conta por execução: nunca atrasa a
+  // sincronização normal das outras nem estoura o tempo do cron.
+  const lateAccountId = await findAccountDueForAttributionRefresh();
+  if (lateAccountId) results.push(await syncOneMetaApiAccount(lateAccountId, ATTRIBUTION_WINDOW_DAYS));
   return results;
+}
+
+/** Conta com agendamentos recentes cuja janela longa não roda há mais de
+ * `ATTRIBUTION_REFRESH_HOURS`. Contas sem esse evento ficam só na janela
+ * curta de sempre. Falha aqui nunca derruba o cron. */
+async function findAccountDueForAttributionRefresh(): Promise<string | null> {
+  const supabase = createAdminClient();
+  const { since } = resolveSyncWindow(todayDateString(), ATTRIBUTION_WINDOW_DAYS);
+  const { data: sources, error } = await supabase
+    .from("import_sources")
+    .select("id, external_account_id")
+    .eq("provider", "meta_api")
+    .eq("enabled", true);
+  if (error) {
+    console.error("[meta-api-direct-sync] Falha ao listar contas pra janela de atribuição:", error);
+    return null;
+  }
+
+  const refreshedAfter = new Date(Date.now() - ATTRIBUTION_REFRESH_HOURS * 60 * 60 * 1000).toISOString();
+  const { data: recentRuns, error: runsError } = await supabase
+    .from("data_sync_runs")
+    .select("import_source_id")
+    .lte("requested_since", since)
+    .gte("requested_until", since)
+    // Qualquer status: uma tentativa que falhou também espera o intervalo,
+    // senão a janela longa seria repetida a cada execução do cron.
+    .gte("started_at", refreshedAfter);
+  if (runsError) {
+    console.error("[meta-api-direct-sync] Falha ao ler execuções da janela de atribuição:", runsError);
+    return null;
+  }
+  const refreshed = new Set((recentRuns ?? []).map((run) => run.import_source_id));
+
+  for (const source of sources ?? []) {
+    if (refreshed.has(source.id)) continue;
+    const { data: rows, error: rowsError } = await supabase
+      .from("campaign_daily_metrics")
+      .select("date")
+      .eq("import_source_id", source.id)
+      .gt("agendamentos", 0)
+      .gte("date", since)
+      .limit(1);
+    if (rowsError) {
+      console.error("[meta-api-direct-sync] Falha ao verificar agendamentos recentes:", rowsError);
+      return null;
+    }
+    if (rows && rows.length > 0) return source.external_account_id;
+  }
+  return null;
 }

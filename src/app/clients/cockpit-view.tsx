@@ -14,6 +14,7 @@ import { CockpitAdAccountBalance } from "./cockpit-ad-account-balance";
 import { CockpitAdMetricCards } from "./cockpit-ad-metric-cards";
 import { CockpitAdExplorationSection } from "./cockpit-ad-exploration-section";
 import { CockpitChannelBreakdown } from "./cockpit-channel-breakdown";
+import { CockpitScheduleCards } from "./cockpit-schedule-cards";
 import { CockpitLinkCtrCard } from "./cockpit-link-ctr-card";
 import { DashboardMetricsCards } from "./dashboard-metrics-cards";
 import { DataFreshnessTimer } from "./data-freshness-timer";
@@ -177,8 +178,9 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
       {/* Layout do protótipo KOFF (pedido do usuário, 08/12/2026: "as 4
           metricas em cima / 1 grande grafico só mais completo"). Topo: Investido, Resultado, Custo por resultado e um
           4º cartão — ROAS pra cliente de vendas, CTR do link pros demais.
-          Celular: 2×2. Desktop: 4 lado a lado. */}
-      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          Celular: 2×2. Desktop: 4 lado a lado. Cliente com agendamentos
+          ganha mais 2 ao lado do custo: 6 cartões, 3 por linha no desktop. */}
+      <div className={`mt-3 grid grid-cols-2 gap-3 lg:gap-4 ${model.scheduleCards ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
         <CockpitBudgetCard
           headline={model.budget.headline}
           clientId={model.clientId}
@@ -196,6 +198,7 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
             <CockpitCostCard view={primaryGroup.cost} notices={notices.cost} />
           </>
         )}
+        {model.scheduleCards && <CockpitScheduleCards cards={model.scheduleCards} />}
         {primaryGroup?.sales ? (
           <CockpitRoasCard view={primaryGroup.sales} />
         ) : (
@@ -265,6 +268,7 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
           defaultLeftId={model.evolution.defaultLeftId}
           defaultRightId={model.evolution.defaultRightId}
           defaultCostId={model.evolution.defaultCostId}
+          defaultExtraId={model.evolution.defaultExtraId}
           freshness={model.evolution.freshness}
           emptyMessage={model.evolution.emptyMessage}
           focusDay={model.focusDay}
@@ -292,6 +296,7 @@ export function CockpitView({ model, today }: { model: CockpitViewModel; today: 
               creativeDailyRows={model.adExploration.creativeDailyRows}
               storedColumnsByLevel={model.adExploration.storedColumnsByLevel}
               primaryGoal={model.adExploration.primaryGoal}
+              showSchedules={model.adExploration.showSchedules}
             />
           </div>
         </div>

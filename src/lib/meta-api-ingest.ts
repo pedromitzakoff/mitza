@@ -32,6 +32,7 @@ export const META_API_COLUMNS = {
   reach: "reach",
   clicks: "clicks",
   linkClicks: "link_clicks",
+  schedules: "agendamentos",
 } as const;
 
 /** Prefixo das chaves achatadas pra `actions`/`actionValues` — usado tanto
@@ -64,6 +65,9 @@ export interface MetaApiIngestRow {
    * da Graph API) — DISTINTO de `clicks` (todos os cliques no anúncio).
    * KOFF Analytics Fase 2, Etapa 2.4. */
   linkClicks?: number;
+  /** Agendamentos (`conversions` -> `schedule_total` da Graph API). Ausente
+   * = quem enviou o lote não pediu o campo (nunca interpretado como zero). */
+  schedules?: number;
   /** `action_type` (nomenclatura da Meta Insights API, ex.: "lead",
    * "purchase", "onsite_conversion.lead_grouped") -> contagem do dia. A
    * MITZA decide, via `metric_mappings`, quais `action_type` somam pra qual
@@ -185,7 +189,7 @@ export function validateMetaApiIngestPayload(body: unknown): MetaApiIngestValida
       errors.push(`${rowLabel}: "platformPosition", quando presente, precisa ser string.`);
     }
 
-    for (const field of ["impressions", "reach", "clicks", "linkClicks"] as const) {
+    for (const field of ["impressions", "reach", "clicks", "linkClicks", "schedules"] as const) {
       const value = row[field];
       if (value !== undefined && !isFiniteNonNegative(value)) {
         errors.push(`${rowLabel}: "${field}", quando presente, precisa ser número >= 0.`);
@@ -218,6 +222,7 @@ export function validateMetaApiIngestPayload(body: unknown): MetaApiIngestValida
         reach: row.reach as number | undefined,
         clicks: row.clicks as number | undefined,
         linkClicks: row.linkClicks as number | undefined,
+        schedules: row.schedules as number | undefined,
         actions,
         actionValues,
       });
@@ -253,6 +258,7 @@ export function flattenMetaApiRowToRawSourceRow(row: MetaApiIngestRow): RawSourc
   if (row.reach !== undefined) flat[META_API_COLUMNS.reach] = row.reach;
   if (row.clicks !== undefined) flat[META_API_COLUMNS.clicks] = row.clicks;
   if (row.linkClicks !== undefined) flat[META_API_COLUMNS.linkClicks] = row.linkClicks;
+  if (row.schedules !== undefined) flat[META_API_COLUMNS.schedules] = row.schedules;
 
   for (const [actionType, count] of Object.entries(row.actions ?? {})) {
     flat[`${META_API_ACTIONS_PREFIX}${actionType}`] = count;

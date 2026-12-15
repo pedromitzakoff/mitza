@@ -279,6 +279,8 @@ export interface AggregateAdCreativeRowsColumns {
   /** Cliques especificamente no link/CTA de destino (DISTINTO de
    * `clicksColumn`) — KOFF Analytics Fase 2, Etapa 2.4. */
   linkClicksColumn?: string | null;
+  /** Agendamentos — só a integração direta com a Meta fornece. */
+  schedulesColumn?: string | null;
   /** ID estável da campanha — mesmo padrão de `AggregateCampaignRowsColumns.campaignIdColumn`. */
   campaignIdColumn?: string | null;
   /** ID estável do anúncio — opcional, hoje só disponível via API oficial da
@@ -307,6 +309,7 @@ export interface AggregatedAdCreativeRow {
   reach: number | null;
   clicks: number | null;
   linkClicks: number | null;
+  schedules: number | null;
   invalidRowCount: number;
 }
 
@@ -326,6 +329,7 @@ export function aggregateAdCreativeDailyRows(
     reachColumn,
     clicksColumn,
     linkClicksColumn,
+    schedulesColumn,
     campaignIdColumn,
     adIdColumn,
   } = columns;
@@ -363,6 +367,7 @@ export function aggregateAdCreativeDailyRows(
       reach: null,
       clicks: null,
       linkClicks: null,
+      schedules: null,
       invalidRowCount: 0,
     };
 
@@ -416,6 +421,11 @@ export function aggregateAdCreativeDailyRows(
     if (linkClicksColumn) {
       const value = parseSourceNumericValue(row[linkClicksColumn]);
       if (value.kind === "ok") group.linkClicks = (group.linkClicks ?? 0) + value.value;
+      if (value.kind === "invalid") group.invalidRowCount += 1;
+    }
+    if (schedulesColumn) {
+      const value = parseSourceNumericValue(row[schedulesColumn]);
+      if (value.kind === "ok") group.schedules = (group.schedules ?? 0) + value.value;
       if (value.kind === "invalid") group.invalidRowCount += 1;
     }
 
@@ -505,6 +515,7 @@ export interface AdCreativeDailyMetricsUpsertRow {
   reach: number | null;
   clicks: number | null;
   link_clicks: number | null;
+  agendamentos: number | null;
   result_type: PerformanceGoal | null;
   result_count: number | null;
   revenue: number | null;
@@ -556,6 +567,7 @@ export function buildAdCreativeDailyMetricsUpsertRows(
       reach: row.reach,
       clicks: row.clicks,
       link_clicks: row.linkClicks,
+      agendamentos: row.schedules !== null ? Math.round(row.schedules) : null,
       result_type: resultCount !== undefined ? (options?.resultTypeByGroup?.get(key) ?? null) : null,
       result_count: resultCount !== undefined ? Math.round(resultCount) : null,
       revenue: options?.revenueByGroup?.get(key) ?? null,
@@ -582,6 +594,8 @@ export interface AggregateCampaignRowsColumns {
   /** Cliques especificamente no link/CTA de destino (DISTINTO de
    * `clicksColumn`) — KOFF Analytics Fase 2, Etapa 2.4. */
   linkClicksColumn?: string | null;
+  /** Agendamentos — só a integração direta com a Meta fornece. */
+  schedulesColumn?: string | null;
   /** Etapa "Múltiplos Objetivos": coluna com o ID ESTÁVEL da campanha na
    * plataforma (nunca o nome) — opcional, só presente quando
    * `import_sources.campaign_id_column` estiver configurado pra esta fonte.
@@ -602,11 +616,12 @@ export interface AggregatedCampaignRow {
   reach: number | null;
   clicks: number | null;
   linkClicks: number | null;
+  schedules: number | null;
   invalidRowCount: number;
 }
 
 export function aggregateCampaignDailyRows(rows: RawSourceRow[], columns: AggregateCampaignRowsColumns): AggregatedCampaignRow[] {
-  const { dateColumn, campaignNameColumn, spendColumn, impressionsColumn, reachColumn, clicksColumn, linkClicksColumn, campaignIdColumn } = columns;
+  const { dateColumn, campaignNameColumn, spendColumn, impressionsColumn, reachColumn, clicksColumn, linkClicksColumn, schedulesColumn, campaignIdColumn } = columns;
 
   // Mesma falha corrigida em aggregatePlacementDailyRows (auditoria de
   // arquitetura): campaignNameColumn CONFIGURADO mas ausente da tabela
@@ -634,6 +649,7 @@ export function aggregateCampaignDailyRows(rows: RawSourceRow[], columns: Aggreg
       reach: null,
       clicks: null,
       linkClicks: null,
+      schedules: null,
       invalidRowCount: 0,
     };
 
@@ -667,6 +683,11 @@ export function aggregateCampaignDailyRows(rows: RawSourceRow[], columns: Aggreg
     if (linkClicksColumn) {
       const value = parseSourceNumericValue(row[linkClicksColumn]);
       if (value.kind === "ok") group.linkClicks = (group.linkClicks ?? 0) + value.value;
+      if (value.kind === "invalid") group.invalidRowCount += 1;
+    }
+    if (schedulesColumn) {
+      const value = parseSourceNumericValue(row[schedulesColumn]);
+      if (value.kind === "ok") group.schedules = (group.schedules ?? 0) + value.value;
       if (value.kind === "invalid") group.invalidRowCount += 1;
     }
 
@@ -752,6 +773,8 @@ export interface AggregateAdSetRowsColumns {
   /** Cliques especificamente no link/CTA de destino (DISTINTO de
    * `clicksColumn`) — KOFF Analytics Fase 2, Etapa 2.4. */
   linkClicksColumn?: string | null;
+  /** Agendamentos — só a integração direta com a Meta fornece. */
+  schedulesColumn?: string | null;
   /** ID estável da campanha — mesmo padrão de `AggregateCampaignRowsColumns.campaignIdColumn`.
    * Opcional; sem ela (caso de toda fonte Stract hoje), `campaignId` sai
    * sempre `null` e o vínculo campanha→funil continua dependendo da ponte
@@ -779,6 +802,7 @@ export interface AggregatedAdSetRow {
   reach: number | null;
   clicks: number | null;
   linkClicks: number | null;
+  schedules: number | null;
   invalidRowCount: number;
 }
 
@@ -792,6 +816,7 @@ export function aggregateAdSetDailyRows(rows: RawSourceRow[], columns: Aggregate
     reachColumn,
     clicksColumn,
     linkClicksColumn,
+    schedulesColumn,
     campaignIdColumn,
     adSetIdColumn,
   } = columns;
@@ -827,6 +852,7 @@ export function aggregateAdSetDailyRows(rows: RawSourceRow[], columns: Aggregate
       reach: null,
       clicks: null,
       linkClicks: null,
+      schedules: null,
       invalidRowCount: 0,
     };
 
@@ -864,6 +890,11 @@ export function aggregateAdSetDailyRows(rows: RawSourceRow[], columns: Aggregate
     if (linkClicksColumn) {
       const value = parseSourceNumericValue(row[linkClicksColumn]);
       if (value.kind === "ok") group.linkClicks = (group.linkClicks ?? 0) + value.value;
+      if (value.kind === "invalid") group.invalidRowCount += 1;
+    }
+    if (schedulesColumn) {
+      const value = parseSourceNumericValue(row[schedulesColumn]);
+      if (value.kind === "ok") group.schedules = (group.schedules ?? 0) + value.value;
       if (value.kind === "invalid") group.invalidRowCount += 1;
     }
 
@@ -945,6 +976,7 @@ export interface AdSetDailyMetricsUpsertRow {
   reach: number | null;
   clicks: number | null;
   link_clicks: number | null;
+  agendamentos: number | null;
   result_type: PerformanceGoal | null;
   result_count: number | null;
   revenue: number | null;
@@ -987,6 +1019,7 @@ export function buildAdSetDailyMetricsUpsertRows(
       reach: row.reach,
       clicks: row.clicks,
       link_clicks: row.linkClicks,
+      agendamentos: row.schedules !== null ? Math.round(row.schedules) : null,
       result_type: resultCount !== undefined ? (options?.resultTypeByGroup?.get(key) ?? null) : null,
       result_count: resultCount !== undefined ? Math.round(resultCount) : null,
       revenue: options?.revenueByGroup?.get(key) ?? null,
@@ -1006,6 +1039,7 @@ export interface CampaignDailyMetricsUpsertRow {
   reach: number | null;
   clicks: number | null;
   link_clicks: number | null;
+  agendamentos: number | null;
   result_type: PerformanceGoal | null;
   result_count: number | null;
   revenue: number | null;
@@ -1048,6 +1082,7 @@ export function buildCampaignDailyMetricsUpsertRows(
       reach: row.reach,
       clicks: row.clicks,
       link_clicks: row.linkClicks,
+      agendamentos: row.schedules !== null ? Math.round(row.schedules) : null,
       result_type: resultCount !== undefined ? (options?.resultTypeByGroup?.get(key) ?? null) : null,
       result_count: resultCount !== undefined ? Math.round(resultCount) : null,
       revenue: options?.revenueByGroup?.get(key) ?? null,

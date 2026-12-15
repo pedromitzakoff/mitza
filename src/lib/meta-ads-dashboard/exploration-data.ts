@@ -42,6 +42,9 @@ export interface ExplorationRow {
   clicks: number | null;
   /** Cliques no link/CTA de destino — DISTINTO de `clicks`. */
   linkClicks: number | null;
+  /** Agendamentos (reuniões marcadas) e investimento ÷ agendamentos. */
+  schedules?: number | null;
+  costPerSchedule?: number | null;
   revenue: number | null;
   cpc: number | null;
   linkCpc: number | null;
@@ -92,6 +95,8 @@ export function campaignSummaryToRow(summary: CampaignSummary): ExplorationRow {
     impressions: summary.totalImpressions,
     clicks: summary.totalClicks,
     linkClicks: summary.totalLinkClicks,
+    schedules: summary.totalSchedules ?? null,
+    costPerSchedule: summary.costPerSchedule ?? null,
     revenue: summary.totalRevenue,
     cpc: summary.cpc,
     linkCpc: summary.linkCpc,
@@ -112,6 +117,8 @@ export function adSetSummaryToRow(summary: AdSetSummary): ExplorationRow {
     impressions: summary.totalImpressions,
     clicks: summary.totalClicks,
     linkClicks: summary.totalLinkClicks,
+    schedules: summary.totalSchedules ?? null,
+    costPerSchedule: summary.costPerSchedule ?? null,
     revenue: summary.totalRevenue,
     cpc: summary.cpc,
     linkCpc: summary.linkCpc,
@@ -133,6 +140,8 @@ export function creativeSummaryToRow(summary: CreativeSummary): ExplorationRow {
     impressions: summary.totalImpressions,
     clicks: summary.totalClicks,
     linkClicks: summary.totalLinkClicks,
+    schedules: summary.totalSchedules ?? null,
+    costPerSchedule: summary.costPerSchedule ?? null,
     revenue: summary.totalRevenue,
     cpc: summary.cpc,
     linkCpc: summary.linkCpc,
@@ -159,6 +168,8 @@ export type StaticExplorationColumnId =
   | "cpc"
   | "linkCpc"
   | "cpm"
+  | "schedules"
+  | "costPerSchedule"
   | "revenue"
   | "roas";
 
@@ -249,7 +260,9 @@ export function goalsFromColumns(columns: readonly { id: ExplorationColumnId }[]
  * escondível individualmente no seletor de colunas, pra nunca forçar uma
  * tabela excessivamente larga.
  */
-export function buildExplorationColumns(goalsPresent: readonly PerformanceGoal[]): ExplorationColumnDef[] {
+/** `includeSchedules`: só pra cliente que tem agendamentos na Meta — os
+ * demais nem veem as duas colunas no seletor. */
+export function buildExplorationColumns(goalsPresent: readonly PerformanceGoal[], includeSchedules = false): ExplorationColumnDef[] {
   const orderedGoals = PERFORMANCE_GOAL_OPTIONS.map((o) => o.value).filter((goal) => goalsPresent.includes(goal));
 
   // Todo objetivo REALMENTE presente nos dados vem visível por padrão — com
@@ -273,6 +286,12 @@ export function buildExplorationColumns(goalsPresent: readonly PerformanceGoal[]
     { id: "linkCpc", label: "CPC do link", align: "right", defaultVisible: false },
     { id: "cpm", label: "CPM", align: "right", defaultVisible: false },
     ...goalColumns,
+    ...(includeSchedules
+      ? [
+          { id: "schedules" as const, label: "Agendamentos", align: "right" as const, defaultVisible: true },
+          { id: "costPerSchedule" as const, label: "Custo por agendamento", align: "right" as const, defaultVisible: true },
+        ]
+      : []),
     { id: "revenue", label: "Receita", align: "right", defaultVisible: false },
     { id: "roas", label: "ROAS", align: "right", defaultVisible: false },
   ];
@@ -288,6 +307,8 @@ const NUMERIC_ACCESSOR: Record<Exclude<StaticExplorationColumnId, "name">, (row:
   cpc: (row) => row.cpc,
   linkCpc: (row) => row.linkCpc,
   cpm: (row) => row.cpm,
+  schedules: (row) => row.schedules ?? null,
+  costPerSchedule: (row) => row.costPerSchedule ?? null,
   revenue: (row) => row.revenue,
   roas: (row) => row.roas,
 };
@@ -320,8 +341,8 @@ export function explorationSortValue(id: ExplorationColumnId, row: ExplorationRo
 }
 
 const PERCENT_COLUMNS = new Set<StaticExplorationColumnId>(["ctr", "linkCtr"]);
-const CURRENCY_COLUMNS = new Set<StaticExplorationColumnId>(["spend", "cpc", "linkCpc", "cpm", "revenue"]);
-const COUNT_COLUMNS = new Set<StaticExplorationColumnId>(["impressions", "clicks", "linkClicks"]);
+const CURRENCY_COLUMNS = new Set<StaticExplorationColumnId>(["spend", "cpc", "linkCpc", "cpm", "revenue", "costPerSchedule"]);
+const COUNT_COLUMNS = new Set<StaticExplorationColumnId>(["impressions", "clicks", "linkClicks", "schedules"]);
 
 /** Texto formatado de UMA célula — moeda/percentual/contagem corretos por
  * coluna (pedido do usuário: "valores e unidades formatados corretamente"),
@@ -369,6 +390,9 @@ export function buildExplorationTotals(rows: ExplorationRow[], extraGoals: reado
   cells.set("impressions", totalImpressions !== null ? formatCount(totalImpressions) : "—");
   cells.set("clicks", totalClicks !== null ? formatCount(totalClicks) : "—");
   cells.set("linkClicks", totalLinkClicks !== null ? formatCount(totalLinkClicks) : "—");
+  const totalSchedules = sumColumn(rows, (r) => r.schedules ?? null);
+  cells.set("schedules", totalSchedules !== null ? formatCount(totalSchedules) : "—");
+  cells.set("costPerSchedule", totalSchedules !== null && totalSchedules > 0 && totalSpend !== null ? formatCurrency(totalSpend / totalSchedules) : "—");
   cells.set("revenue", totalRevenue !== null ? formatCurrency(totalRevenue) : "—");
 
   cells.set(

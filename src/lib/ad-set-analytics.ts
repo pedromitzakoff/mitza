@@ -39,6 +39,9 @@ export interface AdSetDailyMetricRow {
   /** Cliques no link/CTA de destino — DISTINTO de `clicks`. KOFF Analytics
    * Fase 2, Etapa 2.4. `null` em linhas antigas ou fontes sem esse campo. */
   linkClicks: number | null;
+  /** Agendamentos (reuniões marcadas). `null`/ausente = dia sincronizado
+   * antes de o campo existir, ou fonte sem ele — nunca `0` fabricado. */
+  schedules?: number | null;
   resultType: PerformanceGoal | null;
   resultCount: number | null;
   revenue: number | null;
@@ -53,6 +56,7 @@ export interface AdSetSummary {
   totalReach: number | null;
   totalClicks: number | null;
   totalLinkClicks: number | null;
+  totalSchedules?: number | null;
   resultType: PerformanceGoal | null;
   totalResultCount: number | null;
   totalRevenue: number | null;
@@ -62,6 +66,8 @@ export interface AdSetSummary {
   cpm: number | null;
   linkCtr: number | null;
   linkCpc: number | null;
+  /** Investimento ÷ agendamentos — `null` sem agendamento no período. */
+  costPerSchedule?: number | null;
   roas: number | null;
 }
 
@@ -79,6 +85,7 @@ interface AdSetAccumulator {
   totalReach: number | null;
   totalClicks: number | null;
   totalLinkClicks: number | null;
+  totalSchedules: number | null;
   resultType: PerformanceGoal | null;
   totalResultCount: number | null;
   totalRevenue: number | null;
@@ -94,6 +101,7 @@ function newAccumulator(channel: TrafficChannel, adSetName: string): AdSetAccumu
     totalReach: null,
     totalClicks: null,
     totalLinkClicks: null,
+    totalSchedules: null,
     resultType: null,
     totalResultCount: null,
     totalRevenue: null,
@@ -107,6 +115,7 @@ function accumulateRow(acc: AdSetAccumulator, row: AdSetDailyMetricRow): void {
   acc.totalReach = sumNullable(acc.totalReach, row.reach);
   acc.totalClicks = sumNullable(acc.totalClicks, row.clicks);
   acc.totalLinkClicks = sumNullable(acc.totalLinkClicks, row.linkClicks);
+  acc.totalSchedules = sumNullable(acc.totalSchedules, row.schedules ?? null);
   acc.totalResultCount = sumNullable(acc.totalResultCount, row.resultCount);
   acc.totalRevenue = sumNullable(acc.totalRevenue, row.revenue);
   if (row.resultType) acc.resultType = row.resultType;
@@ -156,6 +165,7 @@ export function buildAdSetSummaries(rows: AdSetDailyMetricRow[]): AdSetSummary[]
         totalReach: acc.totalReach,
         totalClicks: acc.totalClicks,
         totalLinkClicks: acc.totalLinkClicks,
+        totalSchedules: acc.totalSchedules,
         resultType: acc.resultType,
         totalResultCount,
         totalRevenue: acc.totalRevenue,
@@ -166,6 +176,7 @@ export function buildAdSetSummaries(rows: AdSetDailyMetricRow[]): AdSetSummary[]
         linkCtr:
           acc.totalLinkClicks !== null && acc.totalImpressions && acc.totalImpressions > 0 ? acc.totalLinkClicks / acc.totalImpressions : null,
         linkCpc: acc.totalLinkClicks && acc.totalLinkClicks > 0 ? acc.totalSpend / acc.totalLinkClicks : null,
+        costPerSchedule: acc.totalSchedules && acc.totalSchedules > 0 ? acc.totalSpend / acc.totalSchedules : null,
         roas: acc.totalRevenue !== null && acc.totalSpend > 0 ? acc.totalRevenue / acc.totalSpend : null,
       };
     })

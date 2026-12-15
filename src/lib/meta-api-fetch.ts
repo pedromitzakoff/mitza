@@ -44,6 +44,9 @@ interface MetaInsightsRawRow {
    * visitas ao perfil em alguns contextos de relatório da própria Meta). */
   inline_link_clicks?: string;
   actions?: MetaInsightsActionEntry[];
+  /** Conversões padrão (ex.: agendamento). Campo DISTINTO de `actions`: o
+   * evento Schedule enviado pelo CRM só aparece aqui. */
+  conversions?: MetaInsightsActionEntry[];
   action_values?: MetaInsightsActionEntry[];
 }
 
@@ -61,6 +64,18 @@ function parseActionEntries(entries: MetaInsightsActionEntry[] | undefined): Rec
     if (Number.isFinite(value)) result[entry.action_type] = value;
   }
   return result;
+}
+
+/** Agendamentos (reuniões marcadas) = item `schedule_total` de
+ * `conversions` — a mesma coluna "Agendamentos" do Gerenciador de Anúncios.
+ * Nunca lido de `actions` (lá o evento não aparece) e nunca somado com
+ * `schedule_website`, que já está contido no total. */
+const SCHEDULE_ACTION_TYPE = "schedule_total";
+
+/** Sem o item na resposta = nenhum agendamento naquela linha: `0`, já que o
+ * campo foi pedido e a Meta só omite tipos com contagem zero. */
+function readSchedules(conversions: MetaInsightsActionEntry[] | undefined): number {
+  return parseActionEntries(conversions)?.[SCHEDULE_ACTION_TYPE] ?? 0;
 }
 
 /**
@@ -93,13 +108,14 @@ export function mapMetaInsightsRowToIngestRow(row: MetaInsightsRawRow): MetaApiI
     reach: row.reach !== undefined ? Number(row.reach) : undefined,
     clicks: row.clicks !== undefined ? Number(row.clicks) : undefined,
     linkClicks: row.inline_link_clicks !== undefined ? Number(row.inline_link_clicks) : undefined,
+    schedules: readSchedules(row.conversions),
     actions: parseActionEntries(row.actions),
     actionValues: parseActionEntries(row.action_values),
   };
 }
 
 const INSIGHTS_FIELDS =
-  "campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,spend,impressions,reach,clicks,inline_link_clicks,actions,action_values";
+  "campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,spend,impressions,reach,clicks,inline_link_clicks,actions,action_values,conversions";
 
 /**
  * Achado real de produção (11/2026 — "Diagnóstico de sincronização"): sem

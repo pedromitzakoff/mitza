@@ -73,6 +73,7 @@ Endpoint de referência: `GET /v2X.0/act_<ID>/insights` (Graph API), com:
 | `adId` + `adName` | string + string | Mesma regra, pra "Criativos" |
 | `platformPosition` | string | Valor cru do `publisher_platform`/`platform_position` da Meta (ex.: `"feed"`, `"instagram_stories"`) — pra "Posicionamentos" |
 | `impressions`, `reach`, `clicks` | number ≥ 0 | — |
+| `schedules` | number ≥ 0 | Agendamentos: item `schedule_total` do campo `conversions` da Meta (nunca de `actions`). Ausente = sem dado, nunca zero |
 | `actions` | objeto `{ action_type: contagem }` | Repasse bruto do que a Meta devolveu — nunca filtrado/decidido pelo n8n |
 | `actionValues` | objeto `{ action_type: valor }` | Mesma chave de `actions`, valor monetário (só relevante pra `purchase`/vendas) |
 
