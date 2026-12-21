@@ -81,6 +81,14 @@ type AdminClient = ReturnType<typeof createAdminClient>;
  * `metric_mappings` (a MESMA tabela, a MESMA lógica — nunca uma segunda),
  * soma/upsert idempotente. O n8n nunca grava nestas tabelas diretamente.
  */
+type StaleRowTable = "campaign_daily_metrics" | "ad_set_daily_metrics" | "ad_creative_daily_metrics" | "campaign_placement_daily_metrics";
+
+/** Só limpa linhas antigas quando quem chama informa o período que buscou
+ * por inteiro (ver comentário em `pruneStaleRows`). */
+export function shouldPruneStaleRows(requestedWindow?: { since: string; until: string }): requestedWindow is { since: string; until: string } {
+  return Boolean(requestedWindow?.since && requestedWindow?.until && requestedWindow.since <= requestedWindow.until);
+}
+
 export async function ingestMetaApiPayload(payload: MetaApiIngestPayload, requestedWindow?: { since: string; until: string }): Promise<MetaApiIngestOutcome> {
   const supabase = createAdminClient();
 
@@ -146,7 +154,7 @@ export async function ingestMetaApiPayload(payload: MetaApiIngestPayload, reques
       status: "running",
       ...(window && { requested_since: window.since, requested_until: window.until }),
     })
-    .select("id")
+    .select("id, started_at")
     .single();
 
   let { data: run, error: runInsertError } = await insertRun(effectiveWindow);
@@ -254,6 +262,27 @@ export async function ingestMetaApiPayload(payload: MetaApiIngestPayload, reques
     else performanceRowsWritten += performanceUpsertRows.length;
   }
 
+  // Renomear campanha, conjunto ou anúncio na Meta muda a chave das tabelas
+  // abaixo (que inclui o NOME): o upsert cria a linha com o nome novo e a do
+  // nome antigo ficava para sempre, contando o mesmo gasto duas vezes no
+  // filtro por nome e nas tabelas (Helping Hand, 20/12/2026). Depois de cada
+  // gravação bem-sucedida, apaga as linhas da MESMA fonte e das MESMAS datas
+  // que esta execução não regravou. Só com janela informada por quem chama
+  // (sincronização direta e backfill, que buscam a conta inteira no
+  // período); o n8n pode mandar um lote parcial e fica de fora.
+  const pruneWindow = shouldPruneStaleRows(requestedWindow) ? requestedWindow : null;
+  const pruneStaleRows = async (table: StaleRowTable, label: string) => {
+    if (!pruneWindow || !run.started_at) return;
+    const { error } = await supabase
+      .from(table)
+      .delete()
+      .eq("import_source_id", importSourceId)
+      .gte("date", pruneWindow.since)
+      .lte("date", pruneWindow.until)
+      .lt("updated_at", run.started_at);
+    if (error) partialReasons.push(`${label}: linhas antigas (nome renomeado) não removidas: ${error.message}`);
+  };
+
   // Campanha — SEMPRE roda (campaignId/campaignName são obrigatórios no
   // contrato de entrada, nunca opcional como no Stract).
   const campaignAggregate = aggregateCampaignDailyRows(rows, {
@@ -280,7 +309,10 @@ export async function ingestMetaApiPayload(payload: MetaApiIngestPayload, reques
       .from("campaign_daily_metrics")
       .upsert(campaignUpsertRows, { onConflict: "import_source_id,date,channel,campaign_name" });
     if (error) partialReasons.push(`campanhas não gravadas: ${error.message}`);
-    else campaignRowsWritten = campaignUpsertRows.length;
+    else {
+      campaignRowsWritten = campaignUpsertRows.length;
+      await pruneStaleRows("campaign_daily_metrics", "campanhas");
+    }
   }
 
   // Públicos — só quando o lote trouxer identidade de ad set (nem toda
@@ -313,7 +345,10 @@ export async function ingestMetaApiPayload(payload: MetaApiIngestPayload, reques
         .from("ad_set_daily_metrics")
         .upsert(adSetUpsertRows, { onConflict: "import_source_id,date,channel,campaign_name,ad_set_name" });
       if (error) partialReasons.push(`públicos (ad sets) não gravados: ${error.message}`);
-      else adSetRowsWritten = adSetUpsertRows.length;
+      else {
+        adSetRowsWritten = adSetUpsertRows.length;
+        await pruneStaleRows("ad_set_daily_metrics", "públicos (ad sets)");
+      }
     }
   }
 
@@ -345,7 +380,10 @@ export async function ingestMetaApiPayload(payload: MetaApiIngestPayload, reques
         .from("ad_creative_daily_metrics")
         .upsert(creativeUpsertRows, { onConflict: "import_source_id,date,campaign_name,creative_name" });
       if (error) partialReasons.push(`criativos não gravados: ${error.message}`);
-      else creativeRowsWritten = creativeUpsertRows.length;
+      else {
+        creativeRowsWritten = creativeUpsertRows.length;
+        await pruneStaleRows("ad_creative_daily_metrics", "criativos");
+      }
     }
   }
 
@@ -371,7 +409,10 @@ export async function ingestMetaApiPayload(payload: MetaApiIngestPayload, reques
         .from("campaign_placement_daily_metrics")
         .upsert(placementUpsertRows, { onConflict: "import_source_id,date,channel,campaign_name,platform_position" });
       if (error) partialReasons.push(`posicionamentos não gravados: ${error.message}`);
-      else placementRowsWritten = placementUpsertRows.length;
+      else {
+        placementRowsWritten = placementUpsertRows.length;
+        await pruneStaleRows("campaign_placement_daily_metrics", "posicionamentos");
+      }
     }
   }
 
